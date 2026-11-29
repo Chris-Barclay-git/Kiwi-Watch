@@ -82,7 +82,7 @@ describe('fetchWarnings', () => {
     )
 
     // Act
-    const warnings = await fetchWarnings(fakeFetch)
+    const { warnings } = await fetchWarnings(fakeFetch)
 
     // Assert
     expect(warnings).toHaveLength(1)
@@ -122,7 +122,7 @@ describe('fetchWarnings', () => {
     )
 
     // Act
-    const warnings = await fetchWarnings(fakeFetch)
+    const { warnings } = await fetchWarnings(fakeFetch)
 
     // Assert
     expect(warnings.map((warning) => warning.id)).toEqual([
@@ -144,7 +144,7 @@ describe('fetchWarnings', () => {
     )
 
     // Act
-    const warnings = await fetchWarnings(fakeFetch)
+    const { warnings } = await fetchWarnings(fakeFetch)
 
     // Assert
     expect(warnings).toEqual([])
@@ -163,7 +163,7 @@ describe('fetchWarnings', () => {
     )
 
     // Act
-    const warnings = await fetchWarnings(fakeFetch)
+    const { warnings } = await fetchWarnings(fakeFetch)
 
     // Assert
     expect(warnings).toEqual([])
@@ -178,7 +178,7 @@ describe('fetchWarnings', () => {
     )
 
     // Act
-    const warnings = await fetchWarnings(fakeFetch)
+    const { warnings } = await fetchWarnings(fakeFetch)
 
     // Assert
     expect(warnings).toEqual([])
@@ -196,7 +196,7 @@ describe('fetchWarnings', () => {
     await expect(act()).rejects.toThrow('MetService responded with status 404')
   })
 
-  it('throws an error when one of the alerts cannot be downloaded', async () => {
+  it('throws an error when none of the alerts can be downloaded', async () => {
     // Arrange: the feed lists an alert, but that alert's page is missing
     const requestedUrls: string[] = []
     const fakeFetch = makeFakeFetch(
@@ -209,5 +209,76 @@ describe('fetchWarnings', () => {
 
     // Assert
     await expect(act()).rejects.toThrow('MetService responded with status 404')
+  })
+
+  it('keeps the other warnings when one alert cannot be downloaded', async () => {
+    // Arrange: the second alert's page is missing
+    const requestedUrls: string[] = []
+    const fakeFetch = makeFakeFetch(
+      {
+        [FEED_URL]: makeFeedXml([ALERT_URL_ONE, ALERT_URL_TWO]),
+        [ALERT_URL_ONE]: makeAlertXml('alert-one', 'Orange'),
+      },
+      requestedUrls,
+    )
+
+    // Act
+    const result = await fetchWarnings(fakeFetch)
+
+    // Assert
+    expect(result.warnings.map((warning) => warning.id)).toEqual(['alert-one'])
+    expect(result.failedCount).toBe(1)
+  })
+
+  it('counts an alert it cannot read as failed', async () => {
+    // Arrange: the second alert is a web page instead of an alert
+    const requestedUrls: string[] = []
+    const fakeFetch = makeFakeFetch(
+      {
+        [FEED_URL]: makeFeedXml([ALERT_URL_ONE, ALERT_URL_TWO]),
+        [ALERT_URL_ONE]: makeAlertXml('alert-one', 'Orange'),
+        [ALERT_URL_TWO]: '<html><body>Back soon</body></html>',
+      },
+      requestedUrls,
+    )
+
+    // Act
+    const result = await fetchWarnings(fakeFetch)
+
+    // Assert
+    expect(result.failedCount).toBe(1)
+  })
+
+  it('does not count a cancelled alert as failed', async () => {
+    // Arrange
+    const requestedUrls: string[] = []
+    const fakeFetch = makeFakeFetch(
+      {
+        [FEED_URL]: makeFeedXml([ALERT_URL_ONE]),
+        [ALERT_URL_ONE]: makeAlertXml('alert-one', 'Orange', 'Cancel'),
+      },
+      requestedUrls,
+    )
+
+    // Act
+    const result = await fetchWarnings(fakeFetch)
+
+    // Assert
+    expect(result).toEqual({ warnings: [], failedCount: 0 })
+  })
+
+  it('throws an error when the feed is not a feed', async () => {
+    // Arrange
+    const requestedUrls: string[] = []
+    const fakeFetch = makeFakeFetch(
+      { [FEED_URL]: '<html><body>Back soon</body></html>' },
+      requestedUrls,
+    )
+
+    // Act
+    const act = () => fetchWarnings(fakeFetch)
+
+    // Assert
+    await expect(act()).rejects.toThrow('not a feed')
   })
 })

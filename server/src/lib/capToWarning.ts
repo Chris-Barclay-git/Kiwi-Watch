@@ -68,12 +68,15 @@ function polygonTextToPoints(text: string): GeoPoint[] {
 // Turns one CAP alert (XML text) into our Warning shape.
 // Gives back null when the alert isn't something we should show:
 // a test, a cancellation, or a colour we don't know.
+// Throws an error when it can't be read as an alert at all.
 export function capToWarning(xml: string): Warning | null {
   const alert = (parser.parse(xml) as { alert?: CapAlert }).alert
-  const info = alert?.info?.[0]
-  if (!alert || !info) return null
+  if (!alert) throw new Error('This is not a CAP alert')
 
   if (alert.status !== 'Actual' || alert.msgType === 'Cancel') return null
+
+  const info = alert.info?.[0]
+  if (!info) throw new Error(`Alert ${alert.identifier} has no details`)
 
   const level = toLevel(findParameter(info.parameter, 'ColourCode'))
   if (level === null) return null
