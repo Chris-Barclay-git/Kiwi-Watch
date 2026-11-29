@@ -8,6 +8,12 @@
   max-width: 900px;
 }
 
+/* The map and the note about its weather warnings. */
+.map {
+  width: 100%;
+  max-width: 420px;
+}
+
 .panel {
   width: 100%;
   max-width: 420px;

@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react'
 import { NzMap } from '../../components/NzMap/NzMap'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
+import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
 import { useQuakes } from '../../hooks/useQuakes'
 import { useWarnings } from '../../hooks/useWarnings'
+import { formatClockTime } from '../../lib/formatClockTime'
 import type { Point } from '../../lib/projection'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
@@ -56,14 +58,18 @@ export function MapPage() {
 
   return (
     <div className={styles.layout}>
-      <NzMap
-        selectedQuake={selectedQuake}
-        warnings={warnings}
-        selectedWarnings={warningsHere}
-        now={now}
-        onSelectPoint={selectPoint}
-        onClosePopup={clearSelection}
-      />
+      <div className={styles.map}>
+        <NzMap
+          selectedQuake={selectedQuake}
+          warnings={warnings}
+          selectedWarnings={warningsHere}
+          now={now}
+          onSelectPoint={selectPoint}
+          onClosePopup={clearSelection}
+        />
+
+        <WarningStatus state={warningsState} />
+      </div>
 
       <section className={styles.panel} aria-labelledby="recent-quakes-heading">
         <h2 id="recent-quakes-heading" className={styles.panelTitle}>
@@ -72,11 +78,7 @@ export function MapPage() {
 
         {quakesState.status === 'ready' && (
           <p className={styles.updated}>
-            Updated{' '}
-            {quakesState.updatedAt.toLocaleTimeString('en-NZ', {
-              hour: 'numeric',
-              minute: '2-digit',
-            })}
+            Updated {formatClockTime(quakesState.updatedAt)}
           </p>
         )}
 
