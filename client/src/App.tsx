@@ -7,6 +7,7 @@ import { GetReadyPage } from './pages/GetReadyPage/GetReadyPage'
 import { GoBagPage } from './pages/GoBagPage/GoBagPage'
 import { MapPage } from './pages/MapPage/MapPage'
 import { QuizPage } from './pages/QuizPage/QuizPage'
+import { WarningsPage } from './pages/WarningsPage/WarningsPage'
 
 // The frame shared by every page (title, login button, links, disclaimer),
 // with the current page shown in the middle.
@@ -21,6 +22,7 @@ export default function App() {
 
       <Routes>
         <Route path="/" element={<MapPage />} />
+        <Route path="/warnings" element={<WarningsPage />} />
         <Route path="/go-bag" element={<GoBagPage />} />
         <Route path="/get-ready" element={<GetReadyPage />} />
         <Route path="/quiz" element={<QuizPage />} />

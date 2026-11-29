@@ -1,27 +1,9 @@
 import { useEffect, useRef } from 'react'
-import type { Warning, WarningLevel } from '../../types/warning'
+import { WARNING_LEVEL_LABELS } from '../../data/warningLevels'
+import type { Warning } from '../../types/warning'
+import { WarningBadge } from '../WarningBadge/WarningBadge'
+import { WarningDetails } from '../WarningDetails/WarningDetails'
 import styles from './WarningPopup.module.css'
-
-// What we call each colour on the badge.
-const LEVEL_LABEL: Record<WarningLevel, string> = {
-  yellow: 'Watch',
-  orange: 'Warning',
-  red: 'Red warning',
-}
-
-// Turns a time from MetService into something short, like "Tue, 5:00 pm".
-// If it can't be read as a time, we show it as it came.
-function formatTime(time: string): string {
-  const date = new Date(time)
-  if (Number.isNaN(date.getTime())) {
-    return time
-  }
-  return date.toLocaleString('en-NZ', {
-    weekday: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
 
 interface WarningPopupProps {
   warnings: Warning[] // every warning covering the clicked spot, worst first
@@ -52,7 +34,7 @@ export function WarningPopup({ warnings, onClose }: WarningPopupProps) {
   // One warning is described by its own name; several are described by how many there are.
   const cardLabel = hasSeveral
     ? `${warnings.length} weather alerts here`
-    : `${LEVEL_LABEL[warnings[0].level]} for ${warnings[0].areaDescription}`
+    : `${WARNING_LEVEL_LABELS[warnings[0].level]} for ${warnings[0].areaDescription}`
 
   // The card sits just below the map, so it never covers the land.
   return (
@@ -78,33 +60,13 @@ export function WarningPopup({ warnings, onClose }: WarningPopupProps) {
       {warnings.map((warning) => (
         <section key={warning.id} className={styles.warning}>
           <div className={styles.headline}>
-            <span className={`${styles.badge} ${styles[warning.level]}`}>
-              {LEVEL_LABEL[warning.level]}
-            </span>
+            <WarningBadge level={warning.level} />
             <span className={styles.title}>{warning.headline}</span>
           </div>
 
           <p className={styles.area}>{warning.areaDescription}</p>
 
-          <dl className={styles.facts}>
-            <div className={styles.fact}>
-              <dt>From</dt>
-              <dd>{formatTime(warning.onset)}</dd>
-            </div>
-            <div className={styles.fact}>
-              <dt>Until</dt>
-              <dd>{formatTime(warning.expires)}</dd>
-            </div>
-          </dl>
-
-          <div className={styles.details}>
-            {warning.description && <p>{warning.description}</p>}
-            {warning.instruction && (
-              <p>
-                <strong>What to do:</strong> {warning.instruction}
-              </p>
-            )}
-          </div>
+          <WarningDetails warning={warning} />
         </section>
       ))}
     </div>
