@@ -29,11 +29,11 @@ export function Island({ name, path, warnings, onSelectArea }: IslandProps) {
 
       {/* Layers 2 to 5 move together when you hover */}
       <g className={styles.body}>
-        {/* Layer 2: yellow base with the thick outline */}
+        {/* Layer 2: light green base with the thick outline */}
         <path className={styles.base} d={path} />
 
         {/* Layer 3: green fill, shifted down-right and clipped to the island,
-            so a thin yellow edge shows along the top-left */}
+            so a thin light green edge shows along the top-left */}
         <g clipPath={`url(#${clipId})`}>
           <path className={styles.grass} d={path} transform="translate(7 7)" />
         </g>
