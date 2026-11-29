@@ -14,6 +14,8 @@
   /* Accents */
   --alert-coral: #ff5d6c;
   --sun-yellow: #ffd23f;
+  --warning-orange: #ff9f1c;
+  --warning-red: #e63946;
 
   font-family: 'Fredoka', system-ui, sans-serif;
 }

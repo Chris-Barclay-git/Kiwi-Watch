@@ -26,7 +26,8 @@ const ISLANDS = [
 interface NzMapProps {
   selectedQuake: Quake | null // the quake to mark on the map, or null for none
   warnings: Warning[] // the weather warnings to colour in
-  selectedWarnings: Warning[] // the warnings covering the clicked spot (empty for none)
+  pickedWarningId: string | null // the warning to make stand out, or null for none
+  selectedWarnings: Warning[] // the warnings to show in the card (empty for none)
   now: Date
   onSelectPoint: (point: Point) => void // called with the spot on the map that was clicked
   onClosePopup: () => void // closes whichever card is open
@@ -35,6 +36,7 @@ interface NzMapProps {
 export function NzMap({
   selectedQuake,
   warnings,
+  pickedWarningId,
   selectedWarnings,
   now,
   onSelectPoint,
@@ -74,6 +76,7 @@ export function NzMap({
             name={island.name}
             path={island.path}
             warnings={warnings}
+            pickedWarningId={pickedWarningId}
             onSelectArea={handleAreaClick}
           />
         ))}
