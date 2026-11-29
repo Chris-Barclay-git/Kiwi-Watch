@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
-import styles from '../../App.module.css'
 import { NzMap } from '../../components/NzMap/NzMap'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
 import { useQuakes } from '../../hooks/useQuakes'
 import { useWarnings } from '../../hooks/useWarnings'
 import type { Point } from '../../lib/projection'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
+import styles from './MapPage.module.css'
 
 // The home page: the NZ map with its warnings, and the list of recent quakes.
 export function MapPage() {
