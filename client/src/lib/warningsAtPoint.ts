@@ -11,7 +11,7 @@ const LEVEL_RANK: Record<WarningLevel, number> = {
 
 // Is the point inside the shape? Draw a line sideways from the point and count how many
 // edges it crosses: an odd number means the point is inside.
-function isPointInPolygon(point: Point, polygon: Point[]): boolean {
+export function isPointInPolygon(point: Point, polygon: Point[]): boolean {
   let inside = false
 
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
