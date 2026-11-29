@@ -1,5 +1,6 @@
 import type { GeoNetResponse } from '../types/geonet'
 import type { Quake } from '../types/quake'
+import { fetchWithTimeout } from './fetchWithTimeout'
 import { geonetToQuakes } from './geonetToQuakes'
 
 const GEONET_QUAKE_URL = 'https://api.geonet.org.nz/quake?MMI=3'
@@ -7,9 +8,9 @@ const GEONET_QUAKE_URL = 'https://api.geonet.org.nz/quake?MMI=3'
 const GEONET_ACCEPT_HEADER = 'application/vnd.geo+json;version=2'
 
 // Asks GeoNet for recent quakes and gives them back in our own shape.
-// `fetchFunction` defaults to the real fetch. Tests pass in a fake one.
+// `fetchFunction` defaults to the real fetch with a time limit. Tests pass in a fake one.
 export async function fetchQuakes(
-  fetchFunction: typeof fetch = fetch,
+  fetchFunction: typeof fetch = fetchWithTimeout,
 ): Promise<Quake[]> {
   const response = await fetchFunction(GEONET_QUAKE_URL, {
     headers: { Accept: GEONET_ACCEPT_HEADER },

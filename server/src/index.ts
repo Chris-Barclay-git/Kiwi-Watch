@@ -18,7 +18,7 @@ import { createCachedGetter } from './lib/createCachedGetter'
 import { fetchQuakes } from './lib/fetchQuakes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { Quake } from './types/quake'
-import type { Warning } from './types/warning'
+import type { WarningsResult } from './types/warning'
 
 // Hosting services (like Render) tell us which port to use. Locally it's 3001.
 const PORT = Number(process.env.PORT ?? 3001)
@@ -41,7 +41,7 @@ const getQuakes = createCachedGetter(
 )
 const getWarnings = createCachedGetter(
   () => fetchWarnings(),
-  createCache<Warning[]>(FIVE_MINUTES),
+  createCache<WarningsResult>(FIVE_MINUTES),
 )
 
 // Checks that a request comes with a valid login token for our API.
