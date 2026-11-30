@@ -1,0 +1,37 @@
+.facts {
+  display: flex;
+  gap: 1.2rem;
+  margin: 0.5rem 0 0;
+}
+
+.fact dt {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.fact dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.details {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.details p {
+  margin: 0 0 0.5rem;
+  white-space: pre-line; /* keeps the line breaks MetService puts in the text */
+}
+
+.details p:last-child {
+  margin-bottom: 0;
+}
+
+/* On phones, slightly smaller text. */
+@media (max-width: 500px) {
+  .details {
+    font-size: 0.8rem;
+  }
+}

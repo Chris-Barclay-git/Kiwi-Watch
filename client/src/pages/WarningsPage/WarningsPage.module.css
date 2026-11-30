@@ -1,0 +1,14 @@
+.card {
+  width: 100%;
+  max-width: 36rem;
+  padding: 1.2rem;
+  background: var(--land-highlight);
+  border: 3px solid var(--outline-dark);
+  border-radius: 1.2rem;
+  box-shadow: 0 5px 0 var(--outline-dark);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.4rem;
+}

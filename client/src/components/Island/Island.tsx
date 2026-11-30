@@ -7,10 +7,17 @@ interface IslandProps {
   name: string // shown as a tooltip and read out by screen readers
   path: string // the SVG path that draws this island's shape
   warnings: Warning[] // weather warnings to colour in on this island
+  pickedWarningId: string | null // the warning to make stand out, or null for none
   onSelectArea: (event: MouseEvent<SVGPathElement>) => void // called when a warning area is clicked
 }
 
-export function Island({ name, path, warnings, onSelectArea }: IslandProps) {
+export function Island({
+  name,
+  path,
+  warnings,
+  pickedWarningId,
+  onSelectArea,
+}: IslandProps) {
   // The green layer is cut to the island's own shape, so it needs its own clip id.
   const clipId = `clip-${name.replace(/\s+/g, '-').toLowerCase()}`
 
@@ -41,6 +48,7 @@ export function Island({ name, path, warnings, onSelectArea }: IslandProps) {
         {/* Layer 4: weather colours, cut to this island so they hop with it */}
         <WarningLayer
           warnings={warnings}
+          pickedWarningId={pickedWarningId}
           clipId={clipId}
           onSelectArea={onSelectArea}
         />

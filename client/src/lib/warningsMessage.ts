@@ -1,8 +1,9 @@
 import type { WarningsState } from '../hooks/useWarnings'
 
-// Picks the note shown under the map. It matters most when loading fails:
+// Picks the note about the weather warnings. It matters most when loading fails:
 // a plain green map must never look like "no warnings" when we don't actually know.
-export function warningsMessage(state: WarningsState): string {
+// `hint` is what to say when there are warnings to look at.
+export function warningsMessage(state: WarningsState, hint: string): string {
   if (state.status === 'loading') {
     return 'Loading weather warnings…'
   }
@@ -12,5 +13,5 @@ export function warningsMessage(state: WarningsState): string {
   if (state.warnings.length === 0) {
     return 'No weather warnings right now.'
   }
-  return 'Tap a coloured area for details.'
+  return hint
 }

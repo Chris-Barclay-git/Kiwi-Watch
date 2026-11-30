@@ -1,0 +1,30 @@
+.badge {
+  flex: none;
+  padding: 0.2rem 0.45rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--outline-dark);
+  border: 2px solid var(--outline-dark);
+  border-radius: 8px;
+}
+
+.yellow {
+  background: var(--sun-yellow);
+}
+
+.orange {
+  background: var(--warning-orange);
+}
+
+.red {
+  color: white;
+  background: var(--warning-red);
+}
+
+/* On phones, slightly smaller. */
+@media (max-width: 500px) {
+  .badge {
+    padding: 0.1rem 0.35rem;
+    font-size: 0.75rem;
+  }
+}
