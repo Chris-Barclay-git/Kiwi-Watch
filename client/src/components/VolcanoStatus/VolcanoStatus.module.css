@@ -1,0 +1,14 @@
+.note {
+  margin-top: 0.6rem;
+  text-align: center;
+}
+
+.text {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.link {
+  color: inherit;
+  font-weight: 600;
+}

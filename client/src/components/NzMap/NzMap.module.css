@@ -3,7 +3,6 @@
 .wrapper {
   position: relative;
   width: 100%;
-  max-width: 420px; /* keeps the map a sensible size on big screens */
 }
 
 .map {
