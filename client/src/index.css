@@ -8,6 +8,7 @@
   --sea-shadow: #0b6fa8;
   --land-green: #8fdc1a;
   --land-highlight: #f3ee7a;
+  --land-edge: #cdf59b; /* sunny edge of the islands: green, so it is not mistaken for a yellow warning */
   --outline-dark: #14202e;
 
   /* Accents */
