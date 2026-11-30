@@ -22,7 +22,11 @@ export function Disclaimer() {
         <a href="https://opensky-network.org" className={styles.link}>
           The OpenSky Network
         </a>
-        , and orbits from{' '}
+        , ships from{' '}
+        <a href="https://openseafeed.com" className={styles.link}>
+          OpenSeaFeed
+        </a>{' '}
+        (CC BY 4.0), and orbits from{' '}
         <a href="https://celestrak.org" className={styles.link}>
           CelesTrak
         </a>

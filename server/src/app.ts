@@ -14,6 +14,7 @@ import type { Profile } from './types/profile'
 import type { Quake } from './types/quake'
 import type { AnswerResult, QuizQuestion } from './types/quiz'
 import type { Satellite } from './types/satellite'
+import type { Ship } from './types/ship'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
@@ -21,6 +22,7 @@ type GetQuakes = () => Promise<Quake[]>
 type GetWarnings = () => Promise<WarningsResult>
 type GetVolcanoes = () => Promise<Volcano[]>
 type GetPlanes = () => Promise<Plane[]>
+type GetShips = () => Promise<Ship[]>
 type GetSatellites = () => Promise<Satellite[]>
 type GetEmergencyAlerts = () => Promise<EmergencyAlert[]>
 
@@ -111,6 +113,7 @@ export function createApp(
   getWarnings: GetWarnings,
   getVolcanoes: GetVolcanoes,
   getPlanes: GetPlanes,
+  getShips: GetShips,
   getSatellites: GetSatellites,
   getEmergencyAlerts: GetEmergencyAlerts,
   quiz: QuizService,
@@ -151,6 +154,12 @@ export function createApp(
   app.get(
     '/api/planes',
     jsonRoute(getPlanes, 'Could not get planes from OpenSky right now'),
+  )
+
+  // GET /api/ships -> a list of working ships around New Zealand as JSON
+  app.get(
+    '/api/ships',
+    jsonRoute(getShips, 'Could not get ships from OpenSeaFeed right now'),
   )
 
   // GET /api/satellites -> a list of the brightest objects in orbit as JSON
