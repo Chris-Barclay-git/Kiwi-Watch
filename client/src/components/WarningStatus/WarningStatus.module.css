@@ -3,8 +3,8 @@
   text-align: center;
 }
 
-/* Stands out, because the map can't be trusted when the warnings are missing. */
-.error {
+/* Stands out, because the map can't be trusted when warnings are missing or old. */
+.problem {
   padding: 0.7rem 0.9rem;
   color: var(--outline-dark);
   background: white;
