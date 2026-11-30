@@ -8,6 +8,7 @@ import type {
 } from 'express'
 import { parseAnswerRequest } from './lib/parseAnswerRequest'
 import { parseItemId, parsePacked } from './lib/parseGoBagRequest'
+import type { Plane } from './types/plane'
 import type { Profile } from './types/profile'
 import type { Quake } from './types/quake'
 import type { AnswerResult, QuizQuestion } from './types/quiz'
@@ -17,6 +18,7 @@ import type { WarningsResult } from './types/warning'
 type GetQuakes = () => Promise<Quake[]>
 type GetWarnings = () => Promise<WarningsResult>
 type GetVolcanoes = () => Promise<Volcano[]>
+type GetPlanes = () => Promise<Plane[]>
 
 // What the quiz routes need, so the app doesn't need to know about the database.
 // Each one is told who is asking, using their Auth0 id.
@@ -104,6 +106,7 @@ export function createApp(
   getQuakes: GetQuakes,
   getWarnings: GetWarnings,
   getVolcanoes: GetVolcanoes,
+  getPlanes: GetPlanes,
   quiz: QuizService,
   goBag: GoBagService,
   requireLogin: RequestHandler,
@@ -136,6 +139,12 @@ export function createApp(
   app.get(
     '/api/volcanoes',
     jsonRoute(getVolcanoes, 'Could not get volcanoes from GeoNet right now'),
+  )
+
+  // GET /api/planes -> a list of planes in the air around New Zealand as JSON
+  app.get(
+    '/api/planes',
+    jsonRoute(getPlanes, 'Could not get planes from OpenSky right now'),
   )
 
   // Everything under /api/quiz and /api/go-bag is for logged-in users only.

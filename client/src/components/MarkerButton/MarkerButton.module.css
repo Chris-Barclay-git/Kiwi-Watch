@@ -1,0 +1,15 @@
+.marker {
+  cursor: pointer;
+  outline: none; /* the ring around .target shows focus instead */
+}
+
+.target {
+  fill: transparent;
+}
+
+.marker:focus-visible .target,
+.marker[aria-pressed='true'] .target {
+  fill: rgb(255 255 255 / 0.7);
+  stroke: var(--outline-dark);
+  stroke-width: 2;
+}
