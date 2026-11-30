@@ -23,10 +23,18 @@ export function Disclaimer() {
           The OpenSky Network
         </a>
         , ships from{' '}
-        <a href="https://openseafeed.com" className={styles.link}>
-          OpenSeaFeed
+        <a href="https://openwaters.io/ais/" className={styles.link}>
+          Open Waters AIS
         </a>{' '}
-        (CC BY 4.0), and orbits from{' '}
+        (with{' '}
+        <a href="https://www.aishub.net" className={styles.link}>
+          AISHub contributors
+        </a>{' '}
+        and{' '}
+        <a href="https://aisstream.io" className={styles.link}>
+          aisstream.io
+        </a>
+        ), and orbits from{' '}
         <a href="https://celestrak.org" className={styles.link}>
           CelesTrak
         </a>

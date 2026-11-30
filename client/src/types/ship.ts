@@ -10,7 +10,8 @@ export interface Ship {
   destination: string | null // what the crew typed in, e.g. "AUSYD"
   latitude: number
   longitude: number
-  heading: number | null // degrees clockwise from north
+  heading: number | null // the way it points, in degrees clockwise from north
+  course: number | null // the way it's moving, which wind and currents can make different
   speed: number // knots
   seenAt: string // when it was at this position, ISO date string
 }
