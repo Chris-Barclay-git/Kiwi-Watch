@@ -15,6 +15,7 @@ import type { Quake } from './types/quake'
 import type { AnswerResult, QuizQuestion } from './types/quiz'
 import type { Satellite } from './types/satellite'
 import type { Ship } from './types/ship'
+import type { TidesResult } from './types/tide'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
@@ -22,6 +23,7 @@ type GetQuakes = () => Promise<Quake[]>
 type GetWarnings = () => Promise<WarningsResult>
 type GetVolcanoes = () => Promise<Volcano[]>
 type GetPlanes = () => Promise<Plane[]>
+type GetTides = () => Promise<TidesResult>
 type GetShips = () => Promise<Ship[]>
 type GetSatellites = () => Promise<Satellite[]>
 type GetEmergencyAlerts = () => Promise<EmergencyAlert[]>
@@ -115,6 +117,7 @@ export function createApp(
   getPlanes: GetPlanes,
   getShips: GetShips,
   getSatellites: GetSatellites,
+  getTides: GetTides,
   getEmergencyAlerts: GetEmergencyAlerts,
   quiz: QuizService,
   goBag: GoBagService,
@@ -169,6 +172,13 @@ export function createApp(
       getSatellites,
       'Could not get satellites from CelesTrak right now',
     ),
+  )
+
+  // GET /api/tides -> { ports, failedCount }: each port and its tides around now,
+  // and how many more ports there are that we couldn't get
+  app.get(
+    '/api/tides',
+    jsonRoute(getTides, 'Could not get tides from LINZ right now'),
   )
 
   // GET /api/emergency-alerts -> a list of current or recent Emergency Mobile Alerts as JSON

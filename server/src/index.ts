@@ -5,6 +5,7 @@ import { auth } from 'express-oauth2-jwt-bearer'
 import { createApp } from './app'
 import type { GoBagService, QuizService } from './app'
 import { QUIZ_QUESTIONS } from './data/quizQuestions'
+import { TIDE_PORTS } from './data/tidePorts'
 import { db } from './db/connection'
 import { findOrCreateUser } from './db/findOrCreateUser'
 import { getNextQuestion } from './db/getNextQuestion'
@@ -18,16 +19,19 @@ import { createFileCache } from './lib/createFileCache'
 import { createCachedGetter } from './lib/createCachedGetter'
 import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
 import { fetchPlanes } from './lib/fetchPlanes'
+import { fetchPortTides } from './lib/fetchPortTides'
 import { fetchQuakes } from './lib/fetchQuakes'
 import { fetchSatellites } from './lib/fetchSatellites'
 import { fetchShips } from './lib/fetchShips'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { EmergencyAlert } from './types/emergencyAlert'
+import { getTides } from './lib/getTides'
 import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
 import type { Satellite } from './types/satellite'
 import type { Ship } from './types/ship'
+import type { Tide } from './types/tide'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
@@ -39,10 +43,10 @@ const TEN_MINUTES = 10 * ONE_MINUTE
 const ELEVEN_MINUTES = 11 * ONE_MINUTE
 const TWO_HOURS = 120 * ONE_MINUTE
 const TWELVE_HOURS = 6 * TWO_HOURS
+const ONE_WEEK = 14 * TWELVE_HOURS
 
-const SATELLITE_CACHE_FILE = fileURLToPath(
-  new URL('../.cache/satellites.json', import.meta.url),
-)
+// Where things we shouldn't download too often are kept.
+const CACHE_FOLDER = fileURLToPath(new URL('../.cache', import.meta.url))
 
 // Where logins come from, and which API the tokens are for. These are public values.
 // When the app is deployed, they can be set with environment variables instead.
@@ -90,9 +94,23 @@ const getShips = createCachedGetter(
 // Orbits barely change in a day, so twice a day is plenty.
 const getSatellites = createCachedGetter(
   () => fetchSatellites(),
-  createFileCache<Satellite[]>(SATELLITE_CACHE_FILE, TWELVE_HOURS),
+  createFileCache<Satellite[]>(
+    `${CACHE_FOLDER}/satellites.json`,
+    TWELVE_HOURS,
+  ),
   { retryAfterMs: TWO_HOURS },
 )
+
+// Tide tables don't change, so once a week is plenty. Each port has its own cache,
+// so one that fails can be tried again without downloading the others.
+const tideSources = TIDE_PORTS.map((port) => ({
+  port,
+  getPortTides: createCachedGetter(
+    () => fetchPortTides(port),
+    createFileCache<Tide[]>(`${CACHE_FOLDER}/tides-${port.id}.json`, ONE_WEEK),
+    { retryAfterMs: TEN_MINUTES },
+  ),
+}))
 
 // Checks that a request comes with a valid login token for our API.
 const requireLogin = auth({
@@ -135,6 +153,7 @@ async function start() {
     getPlanes,
     getShips,
     getSatellites,
+    () => getTides(tideSources, Date.now()),
     getEmergencyAlerts,
     quiz,
     goBag,

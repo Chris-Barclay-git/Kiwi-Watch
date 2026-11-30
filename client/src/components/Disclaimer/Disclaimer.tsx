@@ -43,6 +43,25 @@ export function Disclaimer() {
         </a>{' '}
         licence.
       </p>
+      {/* LINZ's own wording for their attribution */}
+      <p className={styles.text}>
+        Tides: this work is based on/includes{' '}
+        <a
+          href="https://www.linz.govt.nz/sea/tides/tide-predictions"
+          className={styles.link}
+        >
+          Toitū Te Whenua Land Information New Zealand
+        </a>{' '}
+        data which are licensed by Toitū Te Whenua Land Information New Zealand
+        for re-use under the{' '}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          className={styles.link}
+        >
+          Creative Commons Attribution 4.0 International licence
+        </a>
+        . They are not official tide tables.
+      </p>
     </footer>
   )
 }
