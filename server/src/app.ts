@@ -11,10 +11,12 @@ import { parseItemId, parsePacked } from './lib/parseGoBagRequest'
 import type { Profile } from './types/profile'
 import type { Quake } from './types/quake'
 import type { AnswerResult, QuizQuestion } from './types/quiz'
+import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
 type GetQuakes = () => Promise<Quake[]>
 type GetWarnings = () => Promise<WarningsResult>
+type GetVolcanoes = () => Promise<Volcano[]>
 
 // What the quiz routes need, so the app doesn't need to know about the database.
 // Each one is told who is asking, using their Auth0 id.
@@ -101,6 +103,7 @@ const handleLoginErrors: ErrorRequestHandler = (
 export function createApp(
   getQuakes: GetQuakes,
   getWarnings: GetWarnings,
+  getVolcanoes: GetVolcanoes,
   quiz: QuizService,
   goBag: GoBagService,
   requireLogin: RequestHandler,
@@ -127,6 +130,12 @@ export function createApp(
       getWarnings,
       'Could not get weather warnings from MetService right now',
     ),
+  )
+
+  // GET /api/volcanoes -> a list of volcanoes and their alert levels as JSON
+  app.get(
+    '/api/volcanoes',
+    jsonRoute(getVolcanoes, 'Could not get volcanoes from GeoNet right now'),
   )
 
   // Everything under /api/quiz and /api/go-bag is for logged-in users only.

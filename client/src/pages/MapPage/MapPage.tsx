@@ -1,15 +1,28 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { LayerBar } from '../../components/LayerBar/LayerBar'
 import { NzMap } from '../../components/NzMap/NzMap'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
+import { VolcanoStatus } from '../../components/VolcanoStatus/VolcanoStatus'
 import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
+import { useLayers } from '../../hooks/useLayers'
 import { useQuakes } from '../../hooks/useQuakes'
+import { useVolcanoes } from '../../hooks/useVolcanoes'
 import { useWarnings } from '../../hooks/useWarnings'
 import { formatClockTime } from '../../lib/formatClockTime'
+import { placeVolcanoes } from '../../lib/placeVolcanoes'
 import type { Point } from '../../lib/projection'
 import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
+
+// What is selected on the map: a quake, a volcano, or a spot that was clicked. null means nothing.
+// It's one value, so only one card can be open at a time.
+type Selection =
+  | { kind: 'quake'; id: string }
+  | { kind: 'volcano'; id: string }
+  | { kind: 'spot'; point: Point }
+  | null
 
 // The home page: the NZ map with its warnings, and the list of recent quakes.
 export function MapPage() {
@@ -24,10 +37,18 @@ export function MapPage() {
   const warnings =
     warningsState.status === 'ready' ? warningsState.warnings : []
 
-  // What is selected: a quake (by id) or a spot on the map that was clicked. null means none.
-  // They live here so the map and the list can both use them.
-  const [selectedQuakeId, setSelectedQuakeId] = useState<string | null>(null)
-  const [selectedPoint, setSelectedPoint] = useState<Point | null>(null)
+  // The volcanoes, and where each one goes on the map.
+  const volcanoesState = useVolcanoes()
+  const placedVolcanoes =
+    volcanoesState.status === 'ready'
+      ? placeVolcanoes(volcanoesState.data).onMap
+      : []
+
+  // Which kinds of information are switched on.
+  const { layers, toggleLayer } = useLayers()
+
+  // What is selected. It lives here so the map and the list can both use it.
+  const [selection, setSelection] = useState<Selection>(null)
 
   // "Show on map" on the warnings page brings you here with the warning's id in the address.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -35,16 +56,27 @@ export function MapPage() {
     warnings.find((warning) => warning.id === searchParams.get(WARNING_PARAM)) ??
     null
 
-  // Look up the full quake from the selected id. "?? null" means none when nothing is selected.
-  // A picked warning comes first, so only one card is ever open.
-  const selectedQuake = pickedWarning
-    ? null
-    : (quakes.find((quake) => quake.id === selectedQuakeId) ?? null)
+  // With Weather off, a warning picked on the warnings page still shows.
+  function findWarningsOnMap() {
+    if (layers.weather) return warnings
+    return pickedWarning ? [pickedWarning] : []
+  }
+  const warningsOnMap = findWarningsOnMap()
+
+  // A picked warning comes first, so nothing else is selected at the same time.
+  const selected = pickedWarning ? null : selection
+
+  const selectedQuake =
+    selected?.kind === 'quake'
+      ? (quakes.find((quake) => quake.id === selected.id) ?? null)
+      : null
 
   // The warnings to show in the card, worst first.
   function findSelectedWarnings() {
     if (pickedWarning) return [pickedWarning]
-    if (selectedPoint) return warningsAtPoint(warnings, selectedPoint)
+    if (selected?.kind === 'spot') {
+      return warningsAtPoint(warningsOnMap, selected.point)
+    }
     return []
   }
 
@@ -59,24 +91,15 @@ export function MapPage() {
     )
   }, [setSearchParams])
 
-  // Only one card is open at a time, so picking one closes the other.
-  function selectQuake(quakeId: string | null) {
-    setSelectedQuakeId(quakeId)
-    setSelectedPoint(null)
-    clearPickedWarning()
-  }
-
-  function selectPoint(point: Point) {
-    setSelectedPoint(point)
-    setSelectedQuakeId(null)
+  function select(newSelection: Selection) {
+    setSelection(newSelection)
     clearPickedWarning()
   }
 
   // Closing a card means "select nothing". useCallback keeps the same function
   // between renders, so the popups' Escape-key listeners aren't re-created every time.
   const clearSelection = useCallback(() => {
-    setSelectedQuakeId(null)
-    setSelectedPoint(null)
+    setSelection(null)
     clearPickedWarning()
   }, [clearPickedWarning])
 
@@ -85,26 +108,38 @@ export function MapPage() {
   return (
     <div className={styles.layout}>
       <div className={styles.map}>
+        <LayerBar layers={layers} onToggle={toggleLayer} />
+
         <NzMap
           selectedQuake={selectedQuake}
-          warnings={warnings}
+          warnings={warningsOnMap}
           pickedWarningId={pickedWarning?.id ?? null}
           selectedWarnings={findSelectedWarnings()}
+          volcanoes={layers.volcanoes ? placedVolcanoes : []}
+          selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
+          onSelectVolcano={(id) => select({ kind: 'volcano', id })}
           now={now}
-          onSelectPoint={selectPoint}
+          onSelectPoint={(point) => select({ kind: 'spot', point })}
           onClosePopup={clearSelection}
         />
 
-        <WarningStatus
-          state={warningsState}
-          hint="Tap a coloured area for details."
-        />
+        {layers.weather ? (
+          <WarningStatus
+            state={warningsState}
+            hint="Tap a coloured area for details."
+          />
+        ) : (
+          // A plain green map must never look like "no warnings".
+          <p className={styles.hiddenNote}>Weather warnings are hidden.</p>
+        )}
 
         {warnings.length > 0 && (
           <p className={styles.allWarnings}>
             <Link to="/warnings">See all the warnings as a list</Link>
           </p>
         )}
+
+        {layers.volcanoes && <VolcanoStatus state={volcanoesState} />}
       </div>
 
       <section className={styles.panel} aria-labelledby="recent-quakes-heading">
@@ -131,8 +166,8 @@ export function MapPage() {
         {quakesState.status === 'ready' && (
           <QuakeList
             quakes={quakes}
-            selectedQuakeId={selectedQuakeId}
-            onSelectQuake={selectQuake}
+            selectedQuakeId={selectedQuake?.id ?? null}
+            onSelectQuake={(id) => select({ kind: 'quake', id })}
             now={now}
           />
         )}
