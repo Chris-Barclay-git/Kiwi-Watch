@@ -13,6 +13,7 @@ describe('parseLayerSettings', () => {
         weather: true,
         volcanoes: true,
         planes: false,
+        ships: false,
         spaceStation: false,
         satellites: false,
       })

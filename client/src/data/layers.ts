@@ -3,6 +3,7 @@ export type LayerId =
   | 'weather'
   | 'volcanoes'
   | 'planes'
+  | 'ships'
   | 'spaceStation'
   | 'satellites'
 
@@ -17,6 +18,7 @@ export const LAYERS: Layer[] = [
   { id: 'weather', label: 'Weather', startsOn: true },
   { id: 'volcanoes', label: 'Volcanoes', startsOn: true },
   { id: 'planes', label: 'Planes', startsOn: false },
+  { id: 'ships', label: 'Ships', startsOn: false },
   { id: 'spaceStation', label: 'Space station', startsOn: false },
   { id: 'satellites', label: 'Satellites', startsOn: false },
 ]

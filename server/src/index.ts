@@ -20,12 +20,14 @@ import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchQuakes } from './lib/fetchQuakes'
 import { fetchSatellites } from './lib/fetchSatellites'
+import { fetchShips } from './lib/fetchShips'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { EmergencyAlert } from './types/emergencyAlert'
 import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
 import type { Satellite } from './types/satellite'
+import type { Ship } from './types/ship'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
@@ -33,6 +35,7 @@ import type { WarningsResult } from './types/warning'
 const PORT = Number(process.env.PORT ?? 3001)
 const ONE_MINUTE = 60_000
 const FIVE_MINUTES = 5 * ONE_MINUTE
+const TEN_MINUTES = 10 * ONE_MINUTE
 const ELEVEN_MINUTES = 11 * ONE_MINUTE
 const TWO_HOURS = 120 * ONE_MINUTE
 const TWELVE_HOURS = 6 * TWO_HOURS
@@ -74,6 +77,13 @@ const getPlanes = createCachedGetter(
   () => fetchPlanes(),
   createCache<Plane[]>(ELEVEN_MINUTES),
   { retryAfterMs: ELEVEN_MINUTES },
+)
+
+// OpenSeaFeed's free list is brought up to date every 10 minutes, and it's a big download.
+const getShips = createCachedGetter(
+  () => fetchShips(),
+  createCache<Ship[]>(TEN_MINUTES),
+  { retryAfterMs: ONE_MINUTE },
 )
 
 // CelesTrak updates every two hours and asks us not to download more than we need.
@@ -123,6 +133,7 @@ async function start() {
     getWarnings,
     getVolcanoes,
     getPlanes,
+    getShips,
     getSatellites,
     getEmergencyAlerts,
     quiz,

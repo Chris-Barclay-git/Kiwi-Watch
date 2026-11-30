@@ -23,8 +23,8 @@ interface NzMapProps {
   volcanoes: PlacedVolcano[] // the volcanoes to draw, and where
   selectedVolcanoId: string | null
   onSelectVolcano: (volcanoId: string) => void
-  skyMarkers: ReactNode // planes and other things above the land, as SVG
-  skyCard: ReactNode // the card for whichever one of them is selected
+  movingMarkers: ReactNode // ships, planes and things in orbit, as SVG
+  movingCard: ReactNode // the card for whichever one of them is selected
   now: Date
   onSelectPoint: (point: Point) => void // called with the spot on the map that was clicked
   onClosePopup: () => void // closes whichever card is open
@@ -38,8 +38,8 @@ export function NzMap({
   volcanoes,
   selectedVolcanoId,
   onSelectVolcano,
-  skyMarkers,
-  skyCard,
+  movingMarkers,
+  movingCard,
   now,
   onSelectPoint,
   onClosePopup,
@@ -110,7 +110,7 @@ export function NzMap({
         {/* Volcanoes out at sea, like Whakaari/White Island */}
         {drawVolcanoes(null)}
 
-        {skyMarkers}
+        {movingMarkers}
 
         {/* Drawn last so it sits on top of everything.
             The key restarts the pulse each time a different quake is picked. */}
@@ -138,7 +138,7 @@ export function NzMap({
         />
       )}
 
-      {skyCard}
+      {movingCard}
 
       {/* The key changes when the set of warnings changes, so the card pops in again. */}
       {selectedWarnings.length > 0 && (
