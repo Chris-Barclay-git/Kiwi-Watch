@@ -14,7 +14,7 @@ export function Disclaimer() {
         advice and call 111.
       </p>
       <p className={styles.text}>
-        Quake data comes from{' '}
+        Quake and volcano data comes from{' '}
         <a href="https://www.geonet.org.nz" className={styles.link}>
           GeoNet
         </a>

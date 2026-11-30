@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import type { Warning } from '../../types/warning'
 import { WarningLayer } from '../WarningLayer/WarningLayer'
 import styles from './Island.module.css'
@@ -9,6 +9,7 @@ interface IslandProps {
   warnings: Warning[] // weather warnings to colour in on this island
   pickedWarningId: string | null // the warning to make stand out, or null for none
   onSelectArea: (event: MouseEvent<SVGPathElement>) => void // called when a warning area is clicked
+  children?: ReactNode // markers that sit on this island, so they hop with it
 }
 
 export function Island({
@@ -17,6 +18,7 @@ export function Island({
   warnings,
   pickedWarningId,
   onSelectArea,
+  children,
 }: IslandProps) {
   // The green layer is cut to the island's own shape, so it needs its own clip id.
   const clipId = `clip-${name.replace(/\s+/g, '-').toLowerCase()}`
@@ -34,7 +36,7 @@ export function Island({
       {/* Layer 1: the shadow on the sea */}
       <path className={styles.shadow} d={path} />
 
-      {/* Layers 2 to 5 move together when you hover */}
+      {/* Layers 2 to 6 move together when you hover */}
       <g className={styles.body}>
         {/* Layer 2: light green base with the thick outline */}
         <path className={styles.base} d={path} />
@@ -55,6 +57,9 @@ export function Island({
 
         {/* Layer 5: outline again on top to keep the edge crisp */}
         <path className={styles.outline} d={path} />
+
+        {/* Layer 6: the markers on this island */}
+        {children}
       </g>
     </g>
   )

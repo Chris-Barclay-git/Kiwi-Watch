@@ -20,3 +20,19 @@ export interface GeoNetFeature {
 export interface GeoNetResponse {
   features: GeoNetFeature[]
 }
+
+export interface GeoNetVolcanoResponse {
+  features: {
+    geometry: {
+      // GeoJSON puts longitude FIRST, then latitude.
+      coordinates: [longitude: number, latitude: number]
+    }
+    properties: {
+      volcanoID: string
+      volcanoTitle: string
+      level: number
+      activity: string
+      hazards: string
+    }
+  }[]
+}

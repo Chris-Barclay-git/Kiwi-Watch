@@ -1,0 +1,29 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.switch {
+  padding: 0.25rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--outline-dark);
+  background: rgb(255 255 255 / 0.6);
+  border: 2px dashed var(--outline-dark);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.on {
+  background: var(--land-edge);
+  border-style: solid;
+}
+
+.switch:focus-visible {
+  outline: 3px solid var(--outline-dark);
+  outline-offset: 2px;
+}
