@@ -15,9 +15,11 @@ import { setupDatabase } from './db/setupDatabase'
 import { submitAnswer } from './db/submitAnswer'
 import { createCache } from './lib/createCache'
 import { createCachedGetter } from './lib/createCachedGetter'
+import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchQuakes } from './lib/fetchQuakes'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
+import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
@@ -26,6 +28,7 @@ import type { WarningsResult } from './types/warning'
 const PORT = Number(process.env.PORT ?? 3001)
 const ONE_MINUTE = 60_000
 const FIVE_MINUTES = 5 * ONE_MINUTE
+const ELEVEN_MINUTES = 11 * ONE_MINUTE
 
 // Where logins come from, and which API the tokens are for. These are public values.
 // When the app is deployed, they can be set with environment variables instead.
@@ -48,6 +51,14 @@ const getWarnings = createCachedGetter(
 const getVolcanoes = createCachedGetter(
   () => fetchVolcanoes(),
   createCache<Volcano[]>(FIVE_MINUTES),
+)
+
+// OpenSky lets us spend 400 credits a day, and our map costs 3 each time.
+// Asking every 11 minutes uses 393 at most.
+const getPlanes = createCachedGetter(
+  () => fetchPlanes(),
+  createCache<Plane[]>(ELEVEN_MINUTES),
+  { retryAfterMs: ELEVEN_MINUTES },
 )
 
 // Checks that a request comes with a valid login token for our API.
@@ -88,6 +99,7 @@ async function start() {
     getQuakes,
     getWarnings,
     getVolcanoes,
+    getPlanes,
     quiz,
     goBag,
     requireLogin,
