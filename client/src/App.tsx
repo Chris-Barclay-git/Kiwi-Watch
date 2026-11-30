@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import styles from './App.module.css'
 import { AuthButton } from './components/AuthButton/AuthButton'
 import { Disclaimer } from './components/Disclaimer/Disclaimer'
+import { EmergencyBanner } from './components/EmergencyBanner/EmergencyBanner'
 import { NavBar } from './components/NavBar/NavBar'
 import { GetReadyPage } from './pages/GetReadyPage/GetReadyPage'
 import { GoBagPage } from './pages/GoBagPage/GoBagPage'
@@ -15,6 +16,8 @@ export default function App() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Kiwi Watch</h1>
+
+      <EmergencyBanner />
 
       <AuthButton />
 

@@ -8,6 +8,7 @@ import type {
 } from 'express'
 import { parseAnswerRequest } from './lib/parseAnswerRequest'
 import { parseItemId, parsePacked } from './lib/parseGoBagRequest'
+import type { EmergencyAlert } from './types/emergencyAlert'
 import type { Plane } from './types/plane'
 import type { Profile } from './types/profile'
 import type { Quake } from './types/quake'
@@ -21,6 +22,7 @@ type GetWarnings = () => Promise<WarningsResult>
 type GetVolcanoes = () => Promise<Volcano[]>
 type GetPlanes = () => Promise<Plane[]>
 type GetSatellites = () => Promise<Satellite[]>
+type GetEmergencyAlerts = () => Promise<EmergencyAlert[]>
 
 // What the quiz routes need, so the app doesn't need to know about the database.
 // Each one is told who is asking, using their Auth0 id.
@@ -110,6 +112,7 @@ export function createApp(
   getVolcanoes: GetVolcanoes,
   getPlanes: GetPlanes,
   getSatellites: GetSatellites,
+  getEmergencyAlerts: GetEmergencyAlerts,
   quiz: QuizService,
   goBag: GoBagService,
   requireLogin: RequestHandler,
@@ -156,6 +159,15 @@ export function createApp(
     jsonRoute(
       getSatellites,
       'Could not get satellites from CelesTrak right now',
+    ),
+  )
+
+  // GET /api/emergency-alerts -> a list of current or recent Emergency Mobile Alerts as JSON
+  app.get(
+    '/api/emergency-alerts',
+    jsonRoute(
+      getEmergencyAlerts,
+      'Could not get Emergency Mobile Alerts from Civil Defence right now',
     ),
   )
 
