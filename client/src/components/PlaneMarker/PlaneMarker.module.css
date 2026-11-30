@@ -1,0 +1,22 @@
+/* Glides between updates, which come every five seconds. */
+.plane {
+  transition: transform 5s linear;
+}
+
+.body {
+  fill: white;
+  stroke: var(--outline-dark);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.plane:hover .body {
+  fill: var(--sun-yellow);
+}
+
+/* For people who've asked for less motion, planes jump instead of gliding. */
+@media (prefers-reduced-motion: reduce) {
+  .plane {
+    transition: none;
+  }
+}

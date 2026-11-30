@@ -1,8 +1,3 @@
-.volcano {
-  cursor: pointer;
-  outline: none; /* the ring around .target shows focus instead */
-}
-
 /* The colour at the top of the volcano, by alert level */
 .minor {
   --lava: var(--sun-yellow);
@@ -14,16 +9,6 @@
 
 .erupting {
   --lava: var(--warning-red);
-}
-
-.target {
-  fill: transparent;
-}
-
-.volcano:focus-visible .target {
-  fill: rgb(255 255 255 / 0.7);
-  stroke: var(--outline-dark);
-  stroke-width: 2;
 }
 
 .mountain {
