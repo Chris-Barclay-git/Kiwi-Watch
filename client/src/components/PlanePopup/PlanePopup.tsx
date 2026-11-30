@@ -18,7 +18,7 @@ export function PlanePopup({ plane, position, onClose }: PlanePopupProps) {
   const name = plane.callsign ?? 'Plane with no callsign'
 
   return (
-    <MapCard position={position} label={name} onClose={onClose}>
+    <MapCard position={position} label={name} glides onClose={onClose}>
       <p className={styles.name}>{name}</p>
       <p className={styles.text}>
         <Flag country={plane.country} height={12} /> {plane.country}

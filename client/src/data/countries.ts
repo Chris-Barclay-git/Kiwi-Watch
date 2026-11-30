@@ -1,5 +1,6 @@
 import {
   AE,
+  AR,
   AU,
   CA,
   CL,
@@ -10,6 +11,7 @@ import {
   GB,
   ID,
   IN,
+  IT,
   JP,
   KR,
   MY,
@@ -24,9 +26,10 @@ import {
   VN,
 } from 'country-flag-icons/react/3x2'
 
-// The flag for each country name OpenSky uses. A country that isn't here gets no flag.
+// The flag for each country name OpenSky and our server use. A country that isn't here gets no flag.
 export const FLAGS = {
   'New Zealand': NZ,
+  Argentina: AR,
   Australia: AU,
   'United States': US,
   'United Kingdom': GB,
@@ -39,6 +42,7 @@ export const FLAGS = {
   Germany: DE,
   India: IN,
   Indonesia: ID,
+  Italy: IT,
   Japan: JP,
   'Kingdom of the Netherlands': NL,
   Malaysia: MY,

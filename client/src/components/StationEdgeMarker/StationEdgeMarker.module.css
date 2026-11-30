@@ -1,0 +1,26 @@
+.arrow {
+  fill: var(--alert-coral);
+  stroke: var(--outline-dark);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* A gentle float. */
+.bob {
+  animation: bob 3s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(-1.5px) rotate(-4deg);
+  }
+  to {
+    transform: translateY(1.5px) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bob {
+    animation: none;
+  }
+}
