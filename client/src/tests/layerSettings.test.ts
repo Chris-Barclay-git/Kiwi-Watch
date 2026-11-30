@@ -9,7 +9,13 @@ describe('parseLayerSettings', () => {
       const result = parseLayerSettings(savedText)
 
       // Assert
-      expect(result).toEqual({ weather: true, volcanoes: true, planes: false })
+      expect(result).toEqual({
+        weather: true,
+        volcanoes: true,
+        planes: false,
+        spaceStation: false,
+        satellites: false,
+      })
     },
   )
 

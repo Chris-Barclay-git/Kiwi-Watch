@@ -9,13 +9,20 @@ import styles from './MapCard.module.css'
 interface MapCardProps {
   position: Point | null // the spot on the map to point at, or null if it's off the map
   label: string // what screen readers call the card
+  glides?: boolean // true when the spot moves along, so the card should too
   onClose: () => void
   children: ReactNode
 }
 
 // The info card that sits on top of the map and points at a spot.
 // Quakes and volcanoes each put their own details inside it.
-export function MapCard({ position, label, onClose, children }: MapCardProps) {
+export function MapCard({
+  position,
+  label,
+  glides = false,
+  onClose,
+  children,
+}: MapCardProps) {
   // Close when the Escape key is pressed. The cleanup removes the listener afterwards.
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -43,7 +50,10 @@ export function MapCard({ position, label, onClose, children }: MapCardProps) {
   const cardClass = `${styles.card} ${styles[placement.vertical]} ${styles[placement.horizontal]}`
 
   return (
-    <div className={styles.anchor} style={anchorStyle}>
+    <div
+      className={glides ? `${styles.anchor} ${styles.glides}` : styles.anchor}
+      style={anchorStyle}
+    >
       <div className={cardClass} role="group" aria-label={label}>
         <button
           type="button"

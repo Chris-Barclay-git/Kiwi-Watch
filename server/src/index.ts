@@ -14,13 +14,16 @@ import { setItemPacked } from './db/setItemPacked'
 import { setupDatabase } from './db/setupDatabase'
 import { submitAnswer } from './db/submitAnswer'
 import { createCache } from './lib/createCache'
+import { createFileCache } from './lib/createFileCache'
 import { createCachedGetter } from './lib/createCachedGetter'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchQuakes } from './lib/fetchQuakes'
+import { fetchSatellites } from './lib/fetchSatellites'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
+import type { Satellite } from './types/satellite'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
@@ -29,6 +32,12 @@ const PORT = Number(process.env.PORT ?? 3001)
 const ONE_MINUTE = 60_000
 const FIVE_MINUTES = 5 * ONE_MINUTE
 const ELEVEN_MINUTES = 11 * ONE_MINUTE
+const TWO_HOURS = 120 * ONE_MINUTE
+const TWELVE_HOURS = 6 * TWO_HOURS
+
+const SATELLITE_CACHE_FILE = fileURLToPath(
+  new URL('../.cache/satellites.json', import.meta.url),
+)
 
 // Where logins come from, and which API the tokens are for. These are public values.
 // When the app is deployed, they can be set with environment variables instead.
@@ -59,6 +68,14 @@ const getPlanes = createCachedGetter(
   () => fetchPlanes(),
   createCache<Plane[]>(ELEVEN_MINUTES),
   { retryAfterMs: ELEVEN_MINUTES },
+)
+
+// CelesTrak updates every two hours and asks us not to download more than we need.
+// Orbits barely change in a day, so twice a day is plenty.
+const getSatellites = createCachedGetter(
+  () => fetchSatellites(),
+  createFileCache<Satellite[]>(SATELLITE_CACHE_FILE, TWELVE_HOURS),
+  { retryAfterMs: TWO_HOURS },
 )
 
 // Checks that a request comes with a valid login token for our API.
@@ -100,6 +117,7 @@ async function start() {
     getWarnings,
     getVolcanoes,
     getPlanes,
+    getSatellites,
     quiz,
     goBag,
     requireLogin,

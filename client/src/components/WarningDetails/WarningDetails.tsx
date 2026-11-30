@@ -1,4 +1,4 @@
-import { formatWarningTime } from '../../lib/formatWarningTime'
+import { formatDayAndTime } from '../../lib/formatDayAndTime'
 import type { Warning } from '../../types/warning'
 import styles from './WarningDetails.module.css'
 
@@ -10,11 +10,11 @@ export function WarningDetails({ warning }: { warning: Warning }) {
       <dl className={styles.facts}>
         <div className={styles.fact}>
           <dt>From</dt>
-          <dd>{formatWarningTime(warning.onset)}</dd>
+          <dd>{formatDayAndTime(warning.onset)}</dd>
         </div>
         <div className={styles.fact}>
           <dt>Until</dt>
-          <dd>{formatWarningTime(warning.expires)}</dd>
+          <dd>{formatDayAndTime(warning.expires)}</dd>
         </div>
       </dl>
 

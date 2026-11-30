@@ -1,5 +1,10 @@
 // The kinds of information that can be switched on and off on the map.
-export type LayerId = 'weather' | 'volcanoes' | 'planes'
+export type LayerId =
+  | 'weather'
+  | 'volcanoes'
+  | 'planes'
+  | 'spaceStation'
+  | 'satellites'
 
 export interface Layer {
   id: LayerId
@@ -12,4 +17,6 @@ export const LAYERS: Layer[] = [
   { id: 'weather', label: 'Weather', startsOn: true },
   { id: 'volcanoes', label: 'Volcanoes', startsOn: true },
   { id: 'planes', label: 'Planes', startsOn: false },
+  { id: 'spaceStation', label: 'Space station', startsOn: false },
+  { id: 'satellites', label: 'Satellites', startsOn: false },
 ]

@@ -12,6 +12,7 @@ import type { Plane } from './types/plane'
 import type { Profile } from './types/profile'
 import type { Quake } from './types/quake'
 import type { AnswerResult, QuizQuestion } from './types/quiz'
+import type { Satellite } from './types/satellite'
 import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
@@ -19,6 +20,7 @@ type GetQuakes = () => Promise<Quake[]>
 type GetWarnings = () => Promise<WarningsResult>
 type GetVolcanoes = () => Promise<Volcano[]>
 type GetPlanes = () => Promise<Plane[]>
+type GetSatellites = () => Promise<Satellite[]>
 
 // What the quiz routes need, so the app doesn't need to know about the database.
 // Each one is told who is asking, using their Auth0 id.
@@ -107,6 +109,7 @@ export function createApp(
   getWarnings: GetWarnings,
   getVolcanoes: GetVolcanoes,
   getPlanes: GetPlanes,
+  getSatellites: GetSatellites,
   quiz: QuizService,
   goBag: GoBagService,
   requireLogin: RequestHandler,
@@ -145,6 +148,15 @@ export function createApp(
   app.get(
     '/api/planes',
     jsonRoute(getPlanes, 'Could not get planes from OpenSky right now'),
+  )
+
+  // GET /api/satellites -> a list of the brightest objects in orbit as JSON
+  app.get(
+    '/api/satellites',
+    jsonRoute(
+      getSatellites,
+      'Could not get satellites from CelesTrak right now',
+    ),
   )
 
   // Everything under /api/quiz and /api/go-bag is for logged-in users only.
