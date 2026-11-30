@@ -12,3 +12,15 @@
   margin: 0;
   font-size: 1.4rem;
 }
+
+/* One kind of warning. A dashed line separates one from the next. */
+.group {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 2px dashed var(--outline-dark);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: 1.1rem;
+}

@@ -1,19 +1,28 @@
 import type { VolcanoesState } from '../../hooks/useVolcanoes'
+import { hasDataProblem } from '../../lib/hasDataProblem'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
-import { hasVolcanoesProblem, volcanoesMessage } from '../../lib/volcanoesMessage'
+import { volcanoesMessage } from '../../lib/volcanoesMessage'
 import styles from './VolcanoStatus.module.css'
+
+interface VolcanoStatusProps {
+  state: VolcanoesState
+  showOffMap?: boolean // false where the volcanoes are already listed by name
+}
 
 // A note that says whether the volcano alert levels have loaded,
 // and names any volcano that is off the edge of the map.
-export function VolcanoStatus({ state }: { state: VolcanoesState }) {
+export function VolcanoStatus({
+  state,
+  showOffMap = true,
+}: VolcanoStatusProps) {
   const offMap =
-    state.status === 'ready' ? placeVolcanoes(state.data).offMap : []
+    showOffMap && state.status === 'ready' ? placeVolcanoes(state.data).offMap : []
 
   return (
     <div className={styles.note}>
       <p className={styles.text} role="status">
         {volcanoesMessage(state)}
-        {hasVolcanoesProblem(state) && (
+        {hasDataProblem(state) && (
           <>
             {' '}
             <a
