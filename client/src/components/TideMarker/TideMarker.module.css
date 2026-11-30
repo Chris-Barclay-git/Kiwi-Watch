@@ -1,0 +1,34 @@
+.drop {
+  fill: #d7f1ff;
+  stroke: var(--outline-dark);
+  stroke-width: 1.6;
+}
+
+.wave {
+  fill: none;
+  stroke: var(--sea-shadow);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  animation: sway 2s ease-in-out infinite alternate;
+}
+
+.rising,
+.falling {
+  fill: var(--sea-shadow);
+}
+
+@keyframes sway {
+  from {
+    transform: translateX(-0.8px);
+  }
+  to {
+    transform: translateX(0.8px);
+  }
+}
+
+/* For people who've asked for less motion, the wave stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .wave {
+    animation: none;
+  }
+}
