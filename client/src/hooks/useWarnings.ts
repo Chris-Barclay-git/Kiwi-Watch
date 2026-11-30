@@ -6,7 +6,7 @@ import type { Warning } from '../types/warning'
 export type WarningsState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'ready'; warnings: Warning[] }
+  | { status: 'ready'; warnings: Warning[]; updatedAt: Date }
 
 const REFRESH_EVERY_MS = 5 * 60_000 // five minutes, the same as the server's cache
 
@@ -22,7 +22,9 @@ export function useWarnings(): WarningsState {
     async function loadWarnings() {
       try {
         const warnings = await fetchWarnings()
-        if (isStillWanted) setState({ status: 'ready', warnings })
+        if (isStillWanted) {
+          setState({ status: 'ready', warnings, updatedAt: new Date() })
+        }
       } catch {
         // If a refresh fails, keep showing the warnings we already have.
         // Only show the error if we never got any.

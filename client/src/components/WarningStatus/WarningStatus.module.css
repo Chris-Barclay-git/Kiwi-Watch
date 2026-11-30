@@ -1,0 +1,29 @@
+.note {
+  margin-top: 0.9rem;
+  text-align: center;
+}
+
+/* Stands out, because the map can't be trusted when the warnings are missing. */
+.error {
+  padding: 0.7rem 0.9rem;
+  color: var(--outline-dark);
+  background: white;
+  border: 3px solid var(--alert-coral);
+  border-radius: 14px;
+}
+
+.message {
+  margin: 0;
+  font-weight: 500;
+}
+
+.updated {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.link {
+  color: inherit;
+  font-weight: 600;
+}
