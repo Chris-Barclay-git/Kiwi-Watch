@@ -6,6 +6,8 @@ export type SatellitePurpose =
   | 'science'
   | 'navigation'
   | 'phone'
+  | 'internet'
+  | 'other'
 
 // One satellite, as our app sees it. This matches the Satellite type in the client.
 export interface Satellite {

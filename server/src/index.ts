@@ -5,7 +5,7 @@ import { auth } from 'express-oauth2-jwt-bearer'
 import { createApp } from './app'
 import type { GoBagService, QuizService } from './app'
 import { QUIZ_QUESTIONS } from './data/quizQuestions'
-import { SATELLITE_GROUPS } from './data/satelliteGroups'
+import { ALL_SATELLITES_GROUP, PURPOSE_GROUPS } from './data/satelliteGroups'
 import { TIDE_PORTS } from './data/tidePorts'
 import { db } from './db/connection'
 import { findOrCreateUser } from './db/findOrCreateUser'
@@ -15,6 +15,7 @@ import { getProfile } from './db/getProfile'
 import { setItemPacked } from './db/setItemPacked'
 import { setupDatabase } from './db/setupDatabase'
 import { submitAnswer } from './db/submitAnswer'
+import { buildSatellites } from './lib/buildSatellites'
 import { createCache } from './lib/createCache'
 import { createFileCache } from './lib/createFileCache'
 import { createCachedGetter } from './lib/createCachedGetter'
@@ -31,8 +32,10 @@ import { fetchShips } from './lib/fetchShips'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { EmergencyAlert } from './types/emergencyAlert'
-import { getSatellites } from './lib/getSatellites'
+import { findPurposes } from './lib/findPurposes'
 import { getTides } from './lib/getTides'
+import { prepareSatellites, satellitesInSky } from './lib/satellitesInSky'
+import type { PreparedSatellite } from './lib/satellitesInSky'
 import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
 import type { Satellite } from './types/satellite'
@@ -44,6 +47,7 @@ import type { WarningsResult } from './types/warning'
 // Hosting services (like Render) tell us which port to use. Locally it's 3001.
 const PORT = Number(process.env.PORT ?? 3001)
 const ONE_MINUTE = 60_000
+const TWO_MINUTES = 2 * ONE_MINUTE
 const FIVE_MINUTES = 5 * ONE_MINUTE
 const TEN_MINUTES = 10 * ONE_MINUTE
 const ELEVEN_MINUTES = 11 * ONE_MINUTE
@@ -97,33 +101,56 @@ const getShips = createCachedGetter(
 )
 
 // CelesTrak updates every two hours and asks us not to download more than we need.
-// Orbits barely change in half a day, and who owns a satellite hardly ever does.
-const satelliteSources = SATELLITE_GROUPS.map((group) => ({
-  group,
-  getOrbits: createCachedGetter(
-    () => fetchCelestrakCsv(orbitsUrl(group.name)),
-    createFileCache<string>(
-      `${CACHE_FOLDER}/orbits-${group.name}.json`,
-      TWELVE_HOURS,
-    ),
+function getCelestrakList(name: string, url: string, maxAgeMs: number) {
+  return createCachedGetter(
+    () => fetchCelestrakCsv(url),
+    createFileCache<string>(`${CACHE_FOLDER}/${name}.json`, maxAgeMs),
     { retryAfterMs: TWO_HOURS },
-  ),
-  getCatalogue: createCachedGetter(
-    () => fetchCelestrakCsv(catalogueUrl(group.name)),
-    createFileCache<string>(
-      `${CACHE_FOLDER}/catalogue-${group.name}.json`,
-      ONE_WEEK,
-    ),
-    { retryAfterMs: TWO_HOURS },
-  ),
+  )
+}
+
+// Orbits barely change in half a day. Owners and purposes hardly ever do.
+const getAllOrbits = getCelestrakList(
+  'orbits-all',
+  orbitsUrl(ALL_SATELLITES_GROUP),
+  TWELVE_HOURS,
+)
+const getAllOwners = getCelestrakList(
+  'catalogue-all',
+  catalogueUrl(ALL_SATELLITES_GROUP),
+  ONE_WEEK,
+)
+const purposeSources = PURPOSE_GROUPS.map(({ name, purpose }) => ({
+  purpose,
+  getOrbits: getCelestrakList(`orbits-${name}`, orbitsUrl(name), ONE_WEEK),
 }))
 
-// Kept for a little while so people asking at the same moment share one answer.
-const getAllSatellites = createCachedGetter(
-  () => getSatellites(satelliteSources),
-  createCache<Satellite[]>(TEN_MINUTES),
-  { retryAfterMs: TWO_HOURS },
+// Every working satellite (about 17,000), ready for working out where it is.
+const getPreparedSatellites = createCachedGetter(
+  async () => {
+    // One list at a time, which is CelesTrak's rule.
+    const orbitsCsv = await getAllOrbits()
+    const catalogueCsv = await getAllOwners()
+    const purposes = await findPurposes(purposeSources)
+    return prepareSatellites(buildSatellites(orbitsCsv, catalogueCsv, purposes))
+  },
+  createCache<PreparedSatellite[]>(TWELVE_HOURS),
+  { retryAfterMs: TEN_MINUTES },
 )
+
+// The few hundred in New Zealand's sky.
+const getSatellitesInSky = createCachedGetter(
+  async () => satellitesInSky(await getPreparedSatellites(), Date.now()),
+  createCache<Satellite[]>(TWO_MINUTES),
+)
+
+// Internet satellites like Starlink are sent separately, because there are so many.
+async function getSkySatellites(areInternet: boolean) {
+  const satellites = await getSatellitesInSky()
+  return satellites.filter(
+    ({ purpose }) => (purpose === 'internet') === areInternet,
+  )
+}
 
 // Tide tables don't change, so once a week is plenty. Each port has its own cache,
 // so one that fails can be tried again without downloading the others.
@@ -176,7 +203,8 @@ async function start() {
     getVolcanoes,
     getPlanes,
     getShips,
-    getAllSatellites,
+    () => getSkySatellites(false),
+    () => getSkySatellites(true),
     () => getTides(tideSources, Date.now()),
     getEmergencyAlerts,
     quiz,

@@ -6,6 +6,8 @@ export type SatellitePurpose =
   | 'science'
   | 'navigation'
   | 'phone'
+  | 'internet'
+  | 'other'
 
 // One satellite, as our server sends it.
 export interface Satellite {

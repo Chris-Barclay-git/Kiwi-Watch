@@ -39,3 +39,17 @@ export function headingBetween(from: Place, to: Place): number {
   const degrees = (Math.atan2(east, north) * 180) / Math.PI
   return (degrees + 360) % 360
 }
+
+// How far above the horizon something is, seen from a place on the ground, in degrees.
+// 90 is straight up, and below 0 it's hidden by the Earth.
+// `under` is the spot on the ground right beneath it.
+export function elevation(
+  from: Place,
+  under: Place,
+  altitudeKm: number,
+): number {
+  // The angle between the two places, measured at the Earth's centre.
+  const angle = distanceKm(from, under) / EARTH_RADIUS_KM
+  const ratio = EARTH_RADIUS_KM / (EARTH_RADIUS_KM + altitudeKm)
+  return (Math.atan2(Math.cos(angle) - ratio, Math.sin(angle)) * 180) / Math.PI
+}

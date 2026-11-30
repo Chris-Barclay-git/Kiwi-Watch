@@ -1,3 +1,8 @@
+/* Glides between updates, which come every second. */
+.marker {
+  transition: transform 1s linear;
+}
+
 .arrow {
   fill: var(--alert-coral);
   stroke: var(--outline-dark);
@@ -20,6 +25,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .marker {
+    transition: none;
+  }
+
   .bob {
     animation: none;
   }

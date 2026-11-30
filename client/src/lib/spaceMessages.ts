@@ -8,18 +8,28 @@ function loadingOrError(state: SatellitesState): string | null {
   return null
 }
 
-// Picks the note about the satellites. `count` is how many are over the map.
+// Picks the note about the satellites: how many are over the map, and how many of the
+// others in the sky are shown around its edges.
 export function satellitesMessage(
   state: SatellitesState,
-  count: number,
+  overCount: number,
+  nearbyCount: number,
 ): string {
   const problem = loadingOrError(state)
   if (problem) return problem
 
-  if (count === 0) {
-    return 'None of the satellites we follow are over the map right now.'
-  }
-  return `${count} ${count === 1 ? 'satellite is' : 'satellites are'} over the map.`
+  return `${overCount} ${overCount === 1 ? 'satellite' : 'satellites'} over the map, and ${nearbyCount} nearby shown around the edges.`
+}
+
+// Picks the note about the internet satellites.
+export function internetMessage(
+  state: SatellitesState,
+  overCount: number,
+): string {
+  const problem = loadingOrError(state)
+  if (problem) return problem
+
+  return `${overCount} internet ${overCount === 1 ? 'satellite' : 'satellites'} over the map, like Starlink.`
 }
 
 // Picks the note about the space station.

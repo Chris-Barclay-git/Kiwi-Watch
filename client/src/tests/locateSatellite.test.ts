@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { distanceKm } from '../lib/globe'
 import { locateSatellite } from '../lib/locateSatellite'
+import { placeNearby } from '../lib/placeNearby'
 import { nextTimeOverMap, placeSatellites } from '../lib/placeSatellites'
 import { isInsideMap } from '../lib/projection'
 import type { Satellite } from '../types/satellite'
@@ -90,5 +91,45 @@ describe('placeSatellites', () => {
 
     // Assert
     expect(result).toEqual([])
+  })
+})
+
+describe('placeNearby', () => {
+  it('leaves out satellites below the horizon', () => {
+    // Arrange
+    const now = MEASURED_AT
+
+    // Act
+    const result = placeNearby([ISS], now)
+
+    // Assert
+    expect(result).toEqual([])
+  })
+
+  it('shows a satellite just off the map, and then not once it is over it', () => {
+    // Arrange: a minute before it arrives, it must be close by
+    const arrival = nextTimeOverMap(ISS, MEASURED_AT, 24)!
+    const justBefore = new Date(arrival.getTime() - 60_000)
+
+    // Act
+    const before = placeNearby([ISS], justBefore)
+    const after = placeNearby([ISS], arrival)
+
+    // Assert
+    expect(before).toHaveLength(1)
+    expect(after).toEqual([])
+  })
+
+  it('shows only one satellite in each part of the edge', () => {
+    // Arrange
+    const arrival = nextTimeOverMap(ISS, MEASURED_AT, 24)!
+    const justBefore = new Date(arrival.getTime() - 60_000)
+    const twin = { ...ISS, id: 'twin' }
+
+    // Act
+    const result = placeNearby([ISS, twin], justBefore)
+
+    // Assert
+    expect(result).toHaveLength(1)
   })
 })
