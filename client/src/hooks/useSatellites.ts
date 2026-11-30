@@ -11,7 +11,7 @@ function loadSatellites() {
   return fetchSatellites()
 }
 
-// The brightest objects in orbit. Nothing is loaded while both space layers are off.
+// The satellites and their orbits. Nothing is loaded while both space layers are off.
 export function useSatellites(isOn: boolean): SatellitesState {
   return usePolledData(isOn ? loadSatellites : null, REFRESH_EVERY_MS)
 }

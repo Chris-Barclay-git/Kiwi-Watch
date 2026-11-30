@@ -31,7 +31,7 @@ export function StationEdgeMarker({
           transform={`rotate(${direction})`}
         />
         <g className={styles.bob}>
-          <SatellitePicture kind="station" />
+          <SatellitePicture purpose="station" />
         </g>
       </MarkerButton>
     </g>

@@ -17,9 +17,9 @@ export function satellitesMessage(
   if (problem) return problem
 
   if (count === 0) {
-    return 'None of the brightest satellites are over the map right now.'
+    return 'None of the satellites we follow are over the map right now.'
   }
-  return `${count} bright ${count === 1 ? 'satellite is' : 'satellites are'} over the map.`
+  return `${count} ${count === 1 ? 'satellite is' : 'satellites are'} over the map.`
 }
 
 // Picks the note about the space station.
