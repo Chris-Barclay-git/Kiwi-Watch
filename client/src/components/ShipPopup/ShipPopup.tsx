@@ -24,7 +24,7 @@ interface ShipPopupProps {
 // The card for one ship, pointing at its marker.
 export function ShipPopup({ ship, position, now, onClose }: ShipPopupProps) {
   return (
-    <MapCard position={position} label={ship.name} onClose={onClose}>
+    <MapCard position={position} label={ship.name} glides onClose={onClose}>
       <p className={styles.name}>{ship.name}</p>
       <p className={styles.text}>{KIND_LABELS[ship.kind]}</p>
       {ship.country && (

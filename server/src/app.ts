@@ -162,7 +162,7 @@ export function createApp(
   // GET /api/ships -> a list of working ships around New Zealand as JSON
   app.get(
     '/api/ships',
-    jsonRoute(getShips, 'Could not get ships from OpenSeaFeed right now'),
+    jsonRoute(getShips, 'Could not get ships from Open Waters right now'),
   )
 
   // GET /api/satellites -> a list of satellites and their orbits as JSON

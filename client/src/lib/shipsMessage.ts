@@ -14,5 +14,5 @@ export function shipsMessage(state: ShipsState, count: number): string {
   if (count === 0) {
     return 'No ships to show right now.'
   }
-  return `${count} ${count === 1 ? 'ship' : 'ships'}. Ones far from shore may be missing.`
+  return `${count} ${count === 1 ? 'ship' : 'ships'}. Positions are estimates. Much of the South Island and East Coast has no receivers, so ships there don't show.`
 }
