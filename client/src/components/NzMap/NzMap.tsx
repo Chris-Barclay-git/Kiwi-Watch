@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { ISLANDS } from '../../data/islands'
 import { islandAtPoint } from '../../lib/islandAtPoint'
 import { MAP_HEIGHT, MAP_WIDTH } from '../../lib/projection'
+import type { PlacedPort } from '../../lib/placePorts'
 import type { PlacedVolcano } from '../../lib/placeVolcanoes'
 import type { Point } from '../../lib/projection'
 import type { Quake } from '../../types/quake'
@@ -10,6 +11,8 @@ import type { Warning } from '../../types/warning'
 import { Island } from '../Island/Island'
 import { QuakeMarker } from '../QuakeMarker/QuakeMarker'
 import { QuakePopup } from '../QuakePopup/QuakePopup'
+import { TideMarker } from '../TideMarker/TideMarker'
+import { TidePopup } from '../TidePopup/TidePopup'
 import { VolcanoMarker } from '../VolcanoMarker/VolcanoMarker'
 import { VolcanoPopup } from '../VolcanoPopup/VolcanoPopup'
 import { WarningPopup } from '../WarningPopup/WarningPopup'
@@ -23,6 +26,9 @@ interface NzMapProps {
   volcanoes: PlacedVolcano[] // the volcanoes to draw, and where
   selectedVolcanoId: string | null
   onSelectVolcano: (volcanoId: string) => void
+  ports: PlacedPort[] // the ports to draw tides for, and where
+  selectedPortId: string | null
+  onSelectPort: (portId: string) => void
   movingMarkers: ReactNode // ships, planes and things in orbit, as SVG
   movingCard: ReactNode // the card for whichever one of them is selected
   now: Date
@@ -38,6 +44,9 @@ export function NzMap({
   volcanoes,
   selectedVolcanoId,
   onSelectVolcano,
+  ports,
+  selectedPortId,
+  onSelectPort,
   movingMarkers,
   movingCard,
   now,
@@ -47,6 +56,8 @@ export function NzMap({
   const selectedVolcano = volcanoes.find(
     ({ volcano }) => volcano.id === selectedVolcanoId,
   )
+
+  const selectedPort = ports.find(({ port }) => port.id === selectedPortId)
 
   const svgRef = useRef<SVGSVGElement>(null)
 
@@ -82,6 +93,20 @@ export function NzMap({
       ))
   }
 
+  // The ports on one island, so their markers hop with it.
+  function drawPorts(islandName: string) {
+    return ports
+      .filter(({ port }) => port.island === islandName)
+      .map((placedPort) => (
+        <TideMarker
+          key={placedPort.port.id}
+          placedPort={placedPort}
+          isSelected={placedPort.port.id === selectedPortId}
+          onSelect={onSelectPort}
+        />
+      ))
+  }
+
   return (
     <div className={styles.wrapper}>
       {/* The viewBox is the map's own coordinate system (the same 500 wide by 710 tall
@@ -103,6 +128,7 @@ export function NzMap({
             pickedWarningId={pickedWarningId}
             onSelectArea={handleAreaClick}
           >
+            {drawPorts(island.name)}
             {drawVolcanoes(island.name)}
           </Island>
         ))}
@@ -134,6 +160,14 @@ export function NzMap({
           key={selectedVolcano.volcano.id}
           volcano={selectedVolcano.volcano}
           position={selectedVolcano.position}
+          onClose={onClosePopup}
+        />
+      )}
+
+      {selectedPort && (
+        <TidePopup
+          key={selectedPort.port.id}
+          placedPort={selectedPort}
           onClose={onClosePopup}
         />
       )}
