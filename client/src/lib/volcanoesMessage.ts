@@ -21,11 +21,3 @@ export function volcanoesMessage(state: VolcanoesState): string {
     ? '1 volcano has an alert in place.'
     : `${alertCount} volcanoes have alerts in place.`
 }
-
-// True when the alert levels may be missing or old.
-export function hasVolcanoesProblem(state: VolcanoesState): boolean {
-  return (
-    state.status === 'error' ||
-    (state.status === 'ready' && state.refreshFailed)
-  )
-}

@@ -1,4 +1,6 @@
 .area {
+  display: grid;
+  gap: 0.6rem;
   width: 100%;
   max-width: 42rem;
 }
@@ -8,43 +10,9 @@
   display: none;
 }
 
-.banner {
-  padding: 0.9rem 1.1rem;
-  color: white;
-  background: #c1121f;
-  border: 4px solid var(--outline-dark);
-  border-radius: 1rem;
-}
-
-.banner + .banner {
-  margin-top: 0.6rem;
-}
-
-.kind {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.title {
-  margin: 0.2rem 0 0;
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-
-.text {
-  margin: 0.3rem 0 0;
-  white-space: pre-line; /* keeps the line breaks in the alert */
-}
-
 .link {
-  display: inline-block;
   color: inherit;
   font-weight: 600;
-}
-
-.banner .link {
-  margin-top: 0.5rem;
 }
 
 .note {

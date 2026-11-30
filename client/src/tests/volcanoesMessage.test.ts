@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { VolcanoesState } from '../hooks/useVolcanoes'
-import { hasVolcanoesProblem, volcanoesMessage } from '../lib/volcanoesMessage'
+import { volcanoesMessage } from '../lib/volcanoesMessage'
 import type { Volcano } from '../types/volcano'
 
 const READY: VolcanoesState = {
@@ -56,25 +56,5 @@ describe('volcanoesMessage', () => {
 
     // Assert
     expect(result).toBe(text)
-  })
-})
-
-describe('hasVolcanoesProblem', () => {
-  it.each<{ name: string; state: VolcanoesState; expected: boolean }>([
-    // Arrange
-    { name: 'loading', state: { status: 'loading' }, expected: false },
-    { name: 'an error', state: { status: 'error' }, expected: true },
-    { name: 'all loaded', state: READY, expected: false },
-    {
-      name: 'a failed refresh',
-      state: { ...READY, refreshFailed: true },
-      expected: true,
-    },
-  ])('is $expected for $name', ({ state, expected }) => {
-    // Act
-    const result = hasVolcanoesProblem(state)
-
-    // Assert
-    expect(result).toBe(expected)
   })
 })
