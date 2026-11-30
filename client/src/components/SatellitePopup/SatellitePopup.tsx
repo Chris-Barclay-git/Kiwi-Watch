@@ -14,6 +14,8 @@ const PURPOSE_LABELS: Record<SatellitePurpose, string> = {
   science: 'Does science',
   navigation: 'GPS, for finding your way',
   phone: 'Satellite phone calls',
+  internet: 'Beams down the internet',
+  other: 'Satellite',
 }
 
 // Roughly the middle of New Zealand, near Nelson.

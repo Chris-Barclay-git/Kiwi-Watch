@@ -7,6 +7,7 @@ export type LayerId =
   | 'ships'
   | 'spaceStation'
   | 'satellites'
+  | 'internetSatellites'
 
 export interface Layer {
   id: LayerId
@@ -23,4 +24,5 @@ export const LAYERS: Layer[] = [
   { id: 'ships', label: 'Ships', startsOn: false },
   { id: 'spaceStation', label: 'Space station', startsOn: false },
   { id: 'satellites', label: 'Satellites', startsOn: false },
+  { id: 'internetSatellites', label: 'Internet satellites', startsOn: false },
 ]

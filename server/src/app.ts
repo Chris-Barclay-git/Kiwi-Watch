@@ -117,6 +117,7 @@ export function createApp(
   getPlanes: GetPlanes,
   getShips: GetShips,
   getSatellites: GetSatellites,
+  getInternetSatellites: GetSatellites,
   getTides: GetTides,
   getEmergencyAlerts: GetEmergencyAlerts,
   quiz: QuizService,
@@ -165,12 +166,21 @@ export function createApp(
     jsonRoute(getShips, 'Could not get ships from Open Waters right now'),
   )
 
-  // GET /api/satellites -> a list of satellites and their orbits as JSON
+  // GET /api/satellites -> a list of satellites in New Zealand's sky as JSON
   app.get(
     '/api/satellites',
     jsonRoute(
       getSatellites,
       'Could not get satellites from CelesTrak right now',
+    ),
+  )
+
+  // GET /api/internet-satellites -> the same, for the ones that beam down the internet
+  app.get(
+    '/api/internet-satellites',
+    jsonRoute(
+      getInternetSatellites,
+      'Could not get internet satellites from CelesTrak right now',
     ),
   )
 

@@ -1,18 +1,27 @@
 import type { SatellitePurpose } from '../types/satellite'
 
-export interface SatelliteGroup {
-  name: string // CelesTrak's name for the group
-  purpose: SatellitePurpose
-  onlyIds?: string[] // when we don't want everything in the group
-}
+// CelesTrak's group with every working satellite in it.
+export const ALL_SATELLITES_GROUP = 'active'
 
-// The groups we show. A satellite in two groups counts as the first one.
-export const SATELLITE_GROUPS: SatelliteGroup[] = [
-  // The ISS and China's Tiangong. The rest of the group is docked to one of them.
-  { name: 'stations', purpose: 'station', onlyIds: ['25544', '48274'] },
+// Smaller groups, which tell us what some of the satellites are for.
+// A satellite in two groups counts as the first one.
+export const PURPOSE_GROUPS: { name: string; purpose: SatellitePurpose }[] = [
   { name: 'weather', purpose: 'weather' },
   { name: 'resource', purpose: 'earth' },
   { name: 'science', purpose: 'science' },
   { name: 'gps-ops', purpose: 'navigation' },
   { name: 'iridium-next', purpose: 'phone' },
+]
+
+// The space stations. Everything else in their group is docked to one of them.
+export const ISS_ID = '25544'
+export const STATION_IDS = [ISS_ID, '48274']
+
+// Big families of satellites that beam down the internet, by how their names start.
+export const INTERNET_NAMES = [
+  'STARLINK',
+  'ONEWEB',
+  'KUIPER',
+  'QIANFAN',
+  'HULIANWANG',
 ]
