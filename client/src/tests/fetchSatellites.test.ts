@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetchSatellites } from '../lib/fetchSatellites'
+import { fetchInternetSatellites, fetchSatellites } from '../lib/fetchSatellites'
 
 describe('fetchSatellites', () => {
   it('asks the server for /api/satellites and returns what it sends', async () => {
@@ -29,5 +29,22 @@ describe('fetchSatellites', () => {
 
     // Assert
     await expect(act()).rejects.toThrow('Server responded with status 502')
+  })
+})
+
+describe('fetchInternetSatellites', () => {
+  it('asks the server for /api/internet-satellites', async () => {
+    // Arrange
+    let requestedUrl = ''
+    const fakeFetch = (async (url: string) => {
+      requestedUrl = url
+      return new Response('[]')
+    }) as typeof fetch
+
+    // Act
+    await fetchInternetSatellites(fakeFetch)
+
+    // Assert
+    expect(requestedUrl).toBe('/api/internet-satellites')
   })
 })

@@ -17,6 +17,7 @@ describe('parseLayerSettings', () => {
         ships: false,
         spaceStation: false,
         satellites: false,
+        internetSatellites: false,
       })
     },
   )
