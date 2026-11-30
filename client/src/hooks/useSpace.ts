@@ -32,7 +32,7 @@ function useNextTimeOverMap(
   )
 }
 
-// Everything the map shows from orbit: the bright satellites, and the space station.
+// Everything the map shows from orbit: the satellites, and the space station.
 export function useSpace(layers: LayerSettings, now: Date) {
   const state = useSatellites(layers.satellites || layers.spaceStation)
   const all = state.status === 'ready' ? state.data : null

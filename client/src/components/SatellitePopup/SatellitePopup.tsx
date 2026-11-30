@@ -2,16 +2,18 @@ import { compassDirection } from '../../lib/compassDirection'
 import { distanceKm } from '../../lib/globe'
 import type { SatelliteLocation } from '../../lib/locateSatellite'
 import type { Point } from '../../lib/projection'
-import type { Satellite, SatelliteKind } from '../../types/satellite'
+import type { Satellite, SatellitePurpose } from '../../types/satellite'
 import { Flag } from '../Flag/Flag'
 import { MapCard } from '../MapCard/MapCard'
 import styles from './SatellitePopup.module.css'
 
-const KIND_LABELS: Record<SatelliteKind, string> = {
+const PURPOSE_LABELS: Record<SatellitePurpose, string> = {
   station: 'Space station',
-  satellite: 'Satellite',
-  rocket: 'Empty rocket stage',
-  debris: 'Space debris',
+  weather: 'Watches the weather',
+  earth: 'Takes pictures of the Earth',
+  science: 'Does science',
+  navigation: 'GPS, for finding your way',
+  phone: 'Satellite phone calls',
 }
 
 // Roughly the middle of New Zealand, near Nelson.
@@ -45,7 +47,7 @@ export function SatellitePopup({
       onClose={onClose}
     >
       <p className={styles.name}>{satellite.name}</p>
-      <p className={styles.text}>{KIND_LABELS[satellite.kind]}</p>
+      <p className={styles.text}>{PURPOSE_LABELS[satellite.purpose]}</p>
       {satellite.owner && (
         <p className={styles.text}>
           <Flag country={satellite.owner} height={12} /> {satellite.owner}

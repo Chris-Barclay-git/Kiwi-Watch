@@ -9,7 +9,7 @@ import type { Satellite } from '../types/satellite'
 const ISS: Satellite = {
   id: '25544',
   name: 'ISS (ZARYA)',
-  kind: 'station',
+  purpose: 'station',
   owner: 'International',
   orbit: {
     OBJECT_NAME: 'ISS (ZARYA)',

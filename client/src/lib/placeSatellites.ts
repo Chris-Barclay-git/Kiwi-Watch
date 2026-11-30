@@ -16,10 +16,13 @@ export function placeSatellites(
   now: Date,
 ): PlacedSatellite[] {
   return satellites.flatMap((satellite) => {
+    // Most aren't over the map, so check that before working out anything else.
+    const place = placeUnderSatellite(satellite, now)
+    const position = place && projectToMap(place.latitude, place.longitude)
+    if (!position) return []
+
     const location = locateSatellite(satellite, now)
-    const position =
-      location && projectToMap(location.latitude, location.longitude)
-    return position ? [{ satellite, location, position }] : []
+    return location ? [{ satellite, location, position }] : []
   })
 }
 
