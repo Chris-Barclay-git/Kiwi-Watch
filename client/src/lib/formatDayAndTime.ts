@@ -1,6 +1,6 @@
-// Turns a time from MetService into something short, like "Tue, 5:00 pm".
+// Turns a time (as text) into something short, like "Tue, 5:00 pm".
 // If it can't be read as a time, we show it as it came.
-export function formatWarningTime(time: string): string {
+export function formatDayAndTime(time: string): string {
   const date = new Date(time)
   if (Number.isNaN(date.getTime())) {
     return time
