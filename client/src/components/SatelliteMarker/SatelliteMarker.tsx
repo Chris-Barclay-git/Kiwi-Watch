@@ -35,7 +35,7 @@ export function SatelliteMarker({
       >
         <g transform={`rotate(${location.heading})`}>
           <path className={styles.arrow} d="M 0 -17 L 4 -12 L -4 -12 Z" />
-          <SatellitePicture kind={satellite.kind} />
+          <SatellitePicture purpose={satellite.purpose} />
         </g>
         <Flag country={satellite.owner ?? ''} height={4} x={6} y={-12} />
       </MarkerButton>

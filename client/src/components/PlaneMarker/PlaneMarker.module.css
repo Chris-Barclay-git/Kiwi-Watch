@@ -1,6 +1,6 @@
-/* Glides between updates, which come every five seconds. */
+/* Glides between updates, which come every second. */
 .plane {
-  transition: transform 5s linear;
+  transition: transform 1s linear;
 }
 
 .body {

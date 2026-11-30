@@ -1,9 +1,9 @@
-import type { SatelliteKind } from '../../types/satellite'
+import type { SatellitePurpose } from '../../types/satellite'
 import styles from './SatelliteMarker.module.css'
 
-// A drawing of each kind of thing in orbit, pointing up (north).
-export function SatellitePicture({ kind }: { kind: SatelliteKind }) {
-  if (kind === 'station') {
+// A drawing of a satellite or space station, pointing up (north).
+export function SatellitePicture({ purpose }: { purpose: SatellitePurpose }) {
+  if (purpose === 'station') {
     return (
       <>
         {/* Four solar panels on a long beam, with the living space in the middle */}
@@ -22,19 +22,6 @@ export function SatellitePicture({ kind }: { kind: SatelliteKind }) {
         />
       </>
     )
-  }
-
-  if (kind === 'rocket') {
-    return (
-      <path
-        className={styles.body}
-        d="M 0 -8 C 3 -5 3 -3 3 4 L 5 7 L -5 7 L -3 4 C -3 -3 -3 -5 0 -8 Z"
-      />
-    )
-  }
-
-  if (kind === 'debris') {
-    return <path className={styles.body} d="M -4 -2 L 1 -5 L 5 0 L 2 5 L -3 3 Z" />
   }
 
   return (

@@ -16,9 +16,9 @@ describe('satellitesMessage', () => {
     // Arrange
     { state: LOADING, count: 0, text: 'Loading' },
     { state: ERROR, count: 0, text: "couldn't load" },
-    { state: READY, count: 0, text: 'None of the brightest' },
-    { state: READY, count: 1, text: '1 bright satellite is' },
-    { state: READY, count: 2, text: '2 bright satellites are' },
+    { state: READY, count: 0, text: 'None of the satellites' },
+    { state: READY, count: 1, text: '1 satellite is' },
+    { state: READY, count: 2, text: '2 satellites are' },
   ])('says "$text"', ({ state, count, text }) => {
     // Act
     const result = satellitesMessage(state, count)
