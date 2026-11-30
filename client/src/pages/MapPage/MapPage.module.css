@@ -14,6 +14,16 @@
   max-width: 420px;
 }
 
+.allWarnings {
+  margin: 0.4rem 0 0;
+  text-align: center;
+}
+
+.allWarnings a {
+  color: var(--outline-dark);
+  font-weight: 600;
+}
+
 .panel {
   width: 100%;
   max-width: 420px;

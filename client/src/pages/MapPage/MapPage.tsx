@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { NzMap } from '../../components/NzMap/NzMap'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
 import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
@@ -6,6 +7,7 @@ import { useQuakes } from '../../hooks/useQuakes'
 import { useWarnings } from '../../hooks/useWarnings'
 import { formatClockTime } from '../../lib/formatClockTime'
 import type { Point } from '../../lib/projection'
+import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
 
@@ -27,24 +29,47 @@ export function MapPage() {
   const [selectedQuakeId, setSelectedQuakeId] = useState<string | null>(null)
   const [selectedPoint, setSelectedPoint] = useState<Point | null>(null)
 
-  // Look up the full quake from the selected id. "?? null" means none when nothing is selected.
-  const selectedQuake =
-    quakes.find((quake) => quake.id === selectedQuakeId) ?? null
+  // "Show on map" on the warnings page brings you here with the warning's id in the address.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const pickedWarning =
+    warnings.find((warning) => warning.id === searchParams.get(WARNING_PARAM)) ??
+    null
 
-  // Every warning covering the clicked spot, worst first.
-  const warningsHere = selectedPoint
-    ? warningsAtPoint(warnings, selectedPoint)
-    : []
+  // Look up the full quake from the selected id. "?? null" means none when nothing is selected.
+  // A picked warning comes first, so only one card is ever open.
+  const selectedQuake = pickedWarning
+    ? null
+    : (quakes.find((quake) => quake.id === selectedQuakeId) ?? null)
+
+  // The warnings to show in the card, worst first.
+  function findSelectedWarnings() {
+    if (pickedWarning) return [pickedWarning]
+    if (selectedPoint) return warningsAtPoint(warnings, selectedPoint)
+    return []
+  }
+
+  // Takes the picked warning out of the address, leaving anything else there alone.
+  const clearPickedWarning = useCallback(() => {
+    setSearchParams(
+      (params) => {
+        params.delete(WARNING_PARAM)
+        return params
+      },
+      { replace: true },
+    )
+  }, [setSearchParams])
 
   // Only one card is open at a time, so picking one closes the other.
   function selectQuake(quakeId: string | null) {
     setSelectedQuakeId(quakeId)
     setSelectedPoint(null)
+    clearPickedWarning()
   }
 
   function selectPoint(point: Point) {
     setSelectedPoint(point)
     setSelectedQuakeId(null)
+    clearPickedWarning()
   }
 
   // Closing a card means "select nothing". useCallback keeps the same function
@@ -52,7 +77,8 @@ export function MapPage() {
   const clearSelection = useCallback(() => {
     setSelectedQuakeId(null)
     setSelectedPoint(null)
-  }, [])
+    clearPickedWarning()
+  }, [clearPickedWarning])
 
   const now = new Date()
 
@@ -62,13 +88,23 @@ export function MapPage() {
         <NzMap
           selectedQuake={selectedQuake}
           warnings={warnings}
-          selectedWarnings={warningsHere}
+          pickedWarningId={pickedWarning?.id ?? null}
+          selectedWarnings={findSelectedWarnings()}
           now={now}
           onSelectPoint={selectPoint}
           onClosePopup={clearSelection}
         />
 
-        <WarningStatus state={warningsState} />
+        <WarningStatus
+          state={warningsState}
+          hint="Tap a coloured area for details."
+        />
+
+        {warnings.length > 0 && (
+          <p className={styles.allWarnings}>
+            <Link to="/warnings">See all the warnings as a list</Link>
+          </p>
+        )}
       </div>
 
       <section className={styles.panel} aria-labelledby="recent-quakes-heading">

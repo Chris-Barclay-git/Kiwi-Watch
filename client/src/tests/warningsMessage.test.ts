@@ -3,13 +3,15 @@ import type { WarningsState } from '../hooks/useWarnings'
 import { warningsMessage } from '../lib/warningsMessage'
 import type { Warning } from '../types/warning'
 
+const HINT = 'Tap a coloured area for details.'
+
 describe('warningsMessage', () => {
   it('says the warnings are loading', () => {
     // Arrange
     const state: WarningsState = { status: 'loading' }
 
     // Act
-    const result = warningsMessage(state)
+    const result = warningsMessage(state, HINT)
 
     // Assert
     expect(result).toBe('Loading weather warnings…')
@@ -20,7 +22,7 @@ describe('warningsMessage', () => {
     const state: WarningsState = { status: 'error' }
 
     // Act
-    const result = warningsMessage(state)
+    const result = warningsMessage(state, HINT)
 
     // Assert
     expect(result).toBe(
@@ -37,13 +39,13 @@ describe('warningsMessage', () => {
     }
 
     // Act
-    const result = warningsMessage(state)
+    const result = warningsMessage(state, HINT)
 
     // Assert
     expect(result).toBe('No weather warnings right now.')
   })
 
-  it('says to tap an area when there are warnings', () => {
+  it('gives the hint when there are warnings', () => {
     // Arrange
     const warning: Warning = {
       id: 'w1',
@@ -63,9 +65,9 @@ describe('warningsMessage', () => {
     }
 
     // Act
-    const result = warningsMessage(state)
+    const result = warningsMessage(state, HINT)
 
     // Assert
-    expect(result).toBe('Tap a coloured area for details.')
+    expect(result).toBe(HINT)
   })
 })

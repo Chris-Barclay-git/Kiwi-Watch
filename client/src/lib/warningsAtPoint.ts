@@ -1,13 +1,7 @@
-import type { Warning, WarningLevel } from '../types/warning'
+import type { Warning } from '../types/warning'
+import { compareWorstFirst } from './compareWarnings'
 import { projectToMapClamped } from './projection'
 import type { Point } from './projection'
-
-// Worst first, so the most serious alert is at the top of the card.
-const LEVEL_RANK: Record<WarningLevel, number> = {
-  red: 0,
-  orange: 1,
-  yellow: 2,
-}
 
 // Is the point inside the shape? Draw a line sideways from the point and count how many
 // edges it crosses: an odd number means the point is inside.
@@ -47,5 +41,5 @@ export function warningsAtPoint(warnings: Warning[], point: Point): Warning[] {
         ),
       ),
     )
-    .sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level])
+    .sort(compareWorstFirst)
 }
