@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { SatellitesState } from '../hooks/useSatellites'
-import { satellitesMessage, stationMessage } from '../lib/spaceMessages'
+import {
+  internetMessage,
+  satellitesMessage,
+  stationMessage,
+} from '../lib/spaceMessages'
 
 const LOADING: SatellitesState = { status: 'loading' }
 const ERROR: SatellitesState = { status: 'error' }
@@ -14,14 +18,30 @@ const READY: SatellitesState = {
 describe('satellitesMessage', () => {
   it.each([
     // Arrange
-    { state: LOADING, count: 0, text: 'Loading' },
-    { state: ERROR, count: 0, text: "couldn't load" },
-    { state: READY, count: 0, text: 'None of the satellites' },
-    { state: READY, count: 1, text: '1 satellite is' },
-    { state: READY, count: 2, text: '2 satellites are' },
-  ])('says "$text"', ({ state, count, text }) => {
+    { state: LOADING, over: 0, nearby: 0, text: 'Loading' },
+    { state: ERROR, over: 0, nearby: 0, text: "couldn't load" },
+    { state: READY, over: 0, nearby: 0, text: '0 satellites over the map' },
+    { state: READY, over: 1, nearby: 9, text: '1 satellite over the map' },
+    { state: READY, over: 15, nearby: 9, text: '9 nearby' },
+  ])('says "$text"', ({ state, over, nearby, text }) => {
     // Act
-    const result = satellitesMessage(state, count)
+    const result = satellitesMessage(state, over, nearby)
+
+    // Assert
+    expect(result).toContain(text)
+  })
+})
+
+describe('internetMessage', () => {
+  it.each([
+    // Arrange
+    { state: LOADING, over: 0, text: 'Loading' },
+    { state: ERROR, over: 0, text: "couldn't load" },
+    { state: READY, over: 1, text: '1 internet satellite over' },
+    { state: READY, over: 70, text: '70 internet satellites over' },
+  ])('says "$text"', ({ state, over, text }) => {
+    // Act
+    const result = internetMessage(state, over)
 
     // Assert
     expect(result).toContain(text)

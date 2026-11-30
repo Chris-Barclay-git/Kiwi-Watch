@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { distanceKm, headingBetween } from '../lib/globe'
+import { distanceKm, elevation, headingBetween } from '../lib/globe'
 
 const AUCKLAND = { latitude: -36.85, longitude: 174.76 }
 const WELLINGTON = { latitude: -41.29, longitude: 174.78 }
@@ -39,5 +39,42 @@ describe('headingBetween', () => {
 
     // Assert
     expect(result).toBeCloseTo(expected)
+  })
+})
+
+describe('elevation', () => {
+  it('is 90 degrees for something straight above', () => {
+    // Arrange
+    const place = WELLINGTON
+
+    // Act
+    const result = elevation(place, place, 400)
+
+    // Assert
+    expect(result).toBeCloseTo(90)
+  })
+
+  it('is below the horizon for something on the other side of the world', () => {
+    // Arrange
+    const madrid = { latitude: 40.4, longitude: -3.7 }
+
+    // Act
+    const result = elevation(WELLINGTON, madrid, 400)
+
+    // Assert
+    expect(result).toBeLessThan(0)
+  })
+
+  it('gets lower as something moves away', () => {
+    // Arrange
+    const near = { latitude: -42, longitude: 174 }
+    const far = { latitude: -50, longitude: 174 }
+
+    // Act
+    const nearElevation = elevation(WELLINGTON, near, 400)
+    const farElevation = elevation(WELLINGTON, far, 400)
+
+    // Assert
+    expect(nearElevation).toBeGreaterThan(farElevation)
   })
 })

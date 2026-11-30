@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { EdgeMarker } from '../../components/EdgeMarker/EdgeMarker'
 import { LayerBar } from '../../components/LayerBar/LayerBar'
 import { MapNote } from '../../components/MapNote/MapNote'
 import { NzMap } from '../../components/NzMap/NzMap'
@@ -10,7 +11,6 @@ import { SatelliteMarker } from '../../components/SatelliteMarker/SatelliteMarke
 import { SatellitePopup } from '../../components/SatellitePopup/SatellitePopup'
 import { ShipMarker } from '../../components/ShipMarker/ShipMarker'
 import { ShipPopup } from '../../components/ShipPopup/ShipPopup'
-import { StationEdgeMarker } from '../../components/StationEdgeMarker/StationEdgeMarker'
 import { VolcanoStatus } from '../../components/VolcanoStatus/VolcanoStatus'
 import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
 import { useLayers } from '../../hooks/useLayers'
@@ -28,9 +28,14 @@ import { placePorts } from '../../lib/placePorts'
 import { placeShips } from '../../lib/placeShips'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
 import { planesMessage } from '../../lib/planesMessage'
+import { isInsideMap } from '../../lib/projection'
 import type { Point } from '../../lib/projection'
 import { shipsMessage } from '../../lib/shipsMessage'
-import { satellitesMessage, stationMessage } from '../../lib/spaceMessages'
+import {
+  internetMessage,
+  satellitesMessage,
+  stationMessage,
+} from '../../lib/spaceMessages'
 import { tidesMessage } from '../../lib/tidesMessage'
 import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
@@ -84,6 +89,7 @@ export function MapPage() {
     layers.planes ||
     layers.ships ||
     layers.satellites ||
+    layers.internetSatellites ||
     layers.spaceStation
   const now = useNow(isMoving ? MOVE_EVERY_MS : IDLE_EVERY_MS)
 
@@ -148,11 +154,15 @@ export function MapPage() {
       ? placedShips.find(({ ship }) => ship.id === selected.id)
       : undefined
 
+  const everythingInSpace = [
+    ...space.overMap,
+    ...space.nearby,
+    ...space.internetOverMap,
+    ...(space.station ? [space.station] : []),
+  ]
   const selectedSatellite =
     selected?.kind === 'satellite'
-      ? [...space.overMap, ...(space.station ? [space.station] : [])].find(
-          ({ satellite }) => satellite.id === selected.id,
-        )
+      ? everythingInSpace.find(({ satellite }) => satellite.id === selected.id)
       : undefined
 
   // The warnings to show in the card, worst first.
@@ -214,12 +224,23 @@ export function MapPage() {
           />
         ))}
 
-        {space.overMap.map(({ satellite, location, position }) => (
+        {[...space.internetOverMap, ...space.overMap].map(({ satellite, location, position }) => (
           <SatelliteMarker
             key={satellite.id}
             satellite={satellite}
             location={location}
             position={position}
+            isSelected={satellite.id === selectedSatellite?.satellite.id}
+            onSelect={onSelectSatellite}
+          />
+        ))}
+
+        {space.nearby.map(({ satellite, position, direction }) => (
+          <EdgeMarker
+            key={satellite.id}
+            satellite={satellite}
+            position={position}
+            direction={direction}
             isSelected={satellite.id === selectedSatellite?.satellite.id}
             onSelect={onSelectSatellite}
           />
@@ -236,11 +257,12 @@ export function MapPage() {
         )}
 
         {station && !station.isOverMap && (
-          <StationEdgeMarker
+          <EdgeMarker
+            satellite={station.satellite}
             position={station.position}
             direction={station.direction}
             isSelected={selectedSatellite === station}
-            onSelect={() => onSelectSatellite(station.satellite.id)}
+            onSelect={onSelectSatellite}
           />
         )}
       </>
@@ -278,7 +300,10 @@ export function MapPage() {
           location={selectedSatellite.location}
           position={selectedSatellite.position}
           isOffMap={
-            selectedSatellite === space.station && !space.station.isOverMap
+            !isInsideMap(
+              selectedSatellite.location.latitude,
+              selectedSatellite.location.longitude,
+            )
           }
           onClose={clearSelection}
         />
@@ -352,7 +377,17 @@ export function MapPage() {
 
         {layers.satellites && (
           <MapNote>
-            {satellitesMessage(space.state, space.overMap.length)}
+            {satellitesMessage(
+              space.state,
+              space.overMap.length,
+              space.nearby.length,
+            )}
+          </MapNote>
+        )}
+
+        {layers.internetSatellites && (
+          <MapNote>
+            {internetMessage(space.internetState, space.internetOverMap.length)}
           </MapNote>
         )}
       </div>

@@ -22,6 +22,9 @@ export function SatelliteMarker({
   isSelected,
   onSelect,
 }: SatelliteMarkerProps) {
+  // There are so many internet satellites that they're drawn small, without a flag.
+  const isInternet = satellite.purpose === 'internet'
+
   return (
     // The position is a style, not an attribute, so it can glide to its next spot.
     <g
@@ -33,11 +36,15 @@ export function SatelliteMarker({
         isSelected={isSelected}
         onSelect={() => onSelect(satellite.id)}
       >
-        <g transform={`rotate(${location.heading})`}>
+        <g
+          transform={`rotate(${location.heading}) scale(${isInternet ? 0.5 : 1})`}
+        >
           <path className={styles.arrow} d="M 0 -17 L 4 -12 L -4 -12 Z" />
           <SatellitePicture purpose={satellite.purpose} />
         </g>
-        <Flag country={satellite.owner ?? ''} height={4} x={6} y={-12} />
+        {!isInternet && (
+          <Flag country={satellite.owner ?? ''} height={4} x={6} y={-12} />
+        )}
       </MarkerButton>
     </g>
   )
