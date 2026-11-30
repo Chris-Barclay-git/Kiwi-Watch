@@ -11,10 +11,10 @@ import { parseItemId, parsePacked } from './lib/parseGoBagRequest'
 import type { Profile } from './types/profile'
 import type { Quake } from './types/quake'
 import type { AnswerResult, QuizQuestion } from './types/quiz'
-import type { Warning } from './types/warning'
+import type { WarningsResult } from './types/warning'
 
 type GetQuakes = () => Promise<Quake[]>
-type GetWarnings = () => Promise<Warning[]>
+type GetWarnings = () => Promise<WarningsResult>
 
 // What the quiz routes need, so the app doesn't need to know about the database.
 // Each one is told who is asking, using their Auth0 id.
@@ -119,7 +119,8 @@ export function createApp(
     jsonRoute(getQuakes, 'Could not get quakes from GeoNet right now'),
   )
 
-  // GET /api/warnings -> a list of current weather watches and warnings as JSON
+  // GET /api/warnings -> { warnings, failedCount }: the current watches and warnings,
+  // and how many more there are that we couldn't get
   app.get(
     '/api/warnings',
     jsonRoute(

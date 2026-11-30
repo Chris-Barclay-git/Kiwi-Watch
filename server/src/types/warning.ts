@@ -8,6 +8,12 @@ export interface GeoPoint {
   longitude: number
 }
 
+// What /api/warnings sends back.
+export interface WarningsResult {
+  warnings: Warning[]
+  failedCount: number // how many alerts we couldn't download or read
+}
+
 // One weather warning or watch, as our app sees it.
 export interface Warning {
   id: string

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { Warning } from '../types/warning'
+import type { Warning, WarningsResult } from '../types/warning'
 import { fetchWarnings } from '../lib/fetchWarnings'
 
 const HEAVY_RAIN_WATCH: Warning = {
@@ -20,19 +20,24 @@ const HEAVY_RAIN_WATCH: Warning = {
   ],
 }
 
+const RESULT: WarningsResult = {
+  warnings: [HEAVY_RAIN_WATCH],
+  failedCount: 0,
+}
+
 describe('fetchWarnings', () => {
   it('returns the warnings the server sends', async () => {
     // Arrange
     const fakeFetch = (async () =>
-      new Response(JSON.stringify([HEAVY_RAIN_WATCH]), {
+      new Response(JSON.stringify(RESULT), {
         status: 200,
       })) as typeof fetch
 
     // Act
-    const warnings = await fetchWarnings(fakeFetch)
+    const result = await fetchWarnings(fakeFetch)
 
     // Assert
-    expect(warnings).toEqual([HEAVY_RAIN_WATCH])
+    expect(result).toEqual(RESULT)
   })
 
   it('asks the server for /api/warnings', async () => {
@@ -40,7 +45,7 @@ describe('fetchWarnings', () => {
     let requestedUrl = ''
     const fakeFetch = (async (url: string) => {
       requestedUrl = url
-      return new Response(JSON.stringify([HEAVY_RAIN_WATCH]), { status: 200 })
+      return new Response(JSON.stringify(RESULT), { status: 200 })
     }) as typeof fetch
 
     // Act
