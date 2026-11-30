@@ -8,6 +8,8 @@ import { PlanePopup } from '../../components/PlanePopup/PlanePopup'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
 import { SatelliteMarker } from '../../components/SatelliteMarker/SatelliteMarker'
 import { SatellitePopup } from '../../components/SatellitePopup/SatellitePopup'
+import { ShipMarker } from '../../components/ShipMarker/ShipMarker'
+import { ShipPopup } from '../../components/ShipPopup/ShipPopup'
 import { StationEdgeMarker } from '../../components/StationEdgeMarker/StationEdgeMarker'
 import { VolcanoStatus } from '../../components/VolcanoStatus/VolcanoStatus'
 import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
@@ -15,26 +17,30 @@ import { useLayers } from '../../hooks/useLayers'
 import { useNow } from '../../hooks/useNow'
 import { usePlanes } from '../../hooks/usePlanes'
 import { useQuakes } from '../../hooks/useQuakes'
+import { useShips } from '../../hooks/useShips'
 import { useSpace } from '../../hooks/useSpace'
 import { useVolcanoes } from '../../hooks/useVolcanoes'
 import { useWarnings } from '../../hooks/useWarnings'
 import { formatClockTime } from '../../lib/formatClockTime'
 import { placePlanes } from '../../lib/placePlanes'
+import { placeShips } from '../../lib/placeShips'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
 import { planesMessage } from '../../lib/planesMessage'
 import type { Point } from '../../lib/projection'
+import { shipsMessage } from '../../lib/shipsMessage'
 import { satellitesMessage, stationMessage } from '../../lib/spaceMessages'
 import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
 
-// What is selected on the map: a quake, a volcano, a plane,
+// What is selected on the map: a quake, a volcano, a plane, a ship,
 // something in orbit, or a spot that was clicked. null means nothing.
 // It's one value, so only one card can be open at a time.
 type Selection =
   | { kind: 'quake'; id: string }
   | { kind: 'volcano'; id: string }
   | { kind: 'plane'; id: string }
+  | { kind: 'ship'; id: string }
   | { kind: 'satellite'; id: string }
   | { kind: 'spot'; point: Point }
   | null
@@ -73,6 +79,13 @@ export function MapPage() {
       ? placePlanes(planesState.data, now)
       : []
 
+  // The ships.
+  const shipsState = useShips(layers.ships)
+  const placedShips =
+    layers.ships && shipsState.status === 'ready'
+      ? placeShips(shipsState.data, now)
+      : []
+
   // The satellites and the space station.
   const space = useSpace(layers, now)
 
@@ -103,6 +116,11 @@ export function MapPage() {
   const selectedPlane =
     selected?.kind === 'plane'
       ? placedPlanes.find(({ plane }) => plane.id === selected.id)
+      : undefined
+
+  const selectedShip =
+    selected?.kind === 'ship'
+      ? placedShips.find(({ ship }) => ship.id === selected.id)
       : undefined
 
   const selectedSatellite =
@@ -144,13 +162,23 @@ export function MapPage() {
     clearPickedWarning()
   }, [clearPickedWarning])
 
-  // Everything that flies over the land, as map markers.
-  function drawSkyMarkers() {
+  // Everything that sails or flies, as map markers.
+  function drawMovingMarkers() {
     const { station } = space
     const onSelectSatellite = (id: string) => select({ kind: 'satellite', id })
 
     return (
       <>
+        {placedShips.map(({ ship, position }) => (
+          <ShipMarker
+            key={ship.id}
+            ship={ship}
+            position={position}
+            isSelected={ship.id === selectedShip?.ship.id}
+            onSelect={(id) => select({ kind: 'ship', id })}
+          />
+        ))}
+
         {placedPlanes.map(({ plane, position }) => (
           <PlaneMarker
             key={plane.id}
@@ -194,14 +222,25 @@ export function MapPage() {
     )
   }
 
-  // The card for the selected plane, satellite or space station.
-  function drawSkyCard() {
+  // The card for the selected ship, plane, satellite or space station.
+  function drawMovingCard() {
     if (selectedPlane) {
       return (
         <PlanePopup
           key={selectedPlane.plane.id}
           plane={selectedPlane.plane}
           position={selectedPlane.position}
+          onClose={clearSelection}
+        />
+      )
+    }
+    if (selectedShip) {
+      return (
+        <ShipPopup
+          key={selectedShip.ship.id}
+          ship={selectedShip.ship}
+          position={selectedShip.position}
+          now={now}
           onClose={clearSelection}
         />
       )
@@ -236,8 +275,8 @@ export function MapPage() {
           volcanoes={layers.volcanoes ? placedVolcanoes : []}
           selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
           onSelectVolcano={(id) => select({ kind: 'volcano', id })}
-          skyMarkers={drawSkyMarkers()}
-          skyCard={drawSkyCard()}
+          movingMarkers={drawMovingMarkers()}
+          movingCard={drawMovingCard()}
           now={now}
           onSelectPoint={(point) => select({ kind: 'spot', point })}
           onClosePopup={clearSelection}
@@ -263,6 +302,10 @@ export function MapPage() {
 
         {layers.planes && (
           <MapNote>{planesMessage(planesState, placedPlanes.length)}</MapNote>
+        )}
+
+        {layers.ships && (
+          <MapNote>{shipsMessage(shipsState, placedShips.length)}</MapNote>
         )}
 
         {layers.spaceStation && (
