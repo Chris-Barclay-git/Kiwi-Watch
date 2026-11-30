@@ -1,7 +1,7 @@
 /* One island is drawn as four stacked layers, bottom to top:
    1. shadow  - a dark blue copy of the shape, pushed down and right
-   2. base    - yellow, with the thick dark outline
-   3. grass   - the green fill, shifted so a yellow edge peeks out at the top-left
+   2. base    - light green, with the thick dark outline
+   3. grass   - the green fill, shifted so a light green edge peeks out at the top-left
    4. outline - the dark outline again on top, so the edge stays crisp */
 
 .island {
@@ -23,7 +23,7 @@
 }
 
 .base {
-  fill: var(--land-highlight);
+  fill: var(--land-edge);
   stroke: var(--outline-dark);
   stroke-width: 5;
   stroke-linejoin: round;
