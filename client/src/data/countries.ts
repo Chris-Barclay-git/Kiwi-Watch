@@ -1,0 +1,56 @@
+import {
+  AE,
+  AU,
+  CA,
+  CL,
+  CN,
+  DE,
+  FJ,
+  FR,
+  GB,
+  ID,
+  IN,
+  JP,
+  KR,
+  MY,
+  NL,
+  NZ,
+  PH,
+  QA,
+  RU,
+  SG,
+  TH,
+  US,
+  VN,
+} from 'country-flag-icons/react/3x2'
+
+// The flag for each country name OpenSky uses. A country that isn't here gets no flag.
+export const FLAGS = {
+  'New Zealand': NZ,
+  Australia: AU,
+  'United States': US,
+  'United Kingdom': GB,
+  'United Arab Emirates': AE,
+  Canada: CA,
+  Chile: CL,
+  China: CN,
+  Fiji: FJ,
+  France: FR,
+  Germany: DE,
+  India: IN,
+  Indonesia: ID,
+  Japan: JP,
+  'Kingdom of the Netherlands': NL,
+  Malaysia: MY,
+  Philippines: PH,
+  Qatar: QA,
+  'Republic of Korea': KR,
+  'Russian Federation': RU,
+  Singapore: SG,
+  Thailand: TH,
+  'Viet Nam': VN,
+}
+
+export function hasFlag(country: string): country is keyof typeof FLAGS {
+  return Object.hasOwn(FLAGS, country)
+}

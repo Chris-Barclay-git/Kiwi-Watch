@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { MouseEvent } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { ISLANDS } from '../../data/islands'
 import { islandAtPoint } from '../../lib/islandAtPoint'
 import { MAP_HEIGHT, MAP_WIDTH } from '../../lib/projection'
@@ -23,6 +23,8 @@ interface NzMapProps {
   volcanoes: PlacedVolcano[] // the volcanoes to draw, and where
   selectedVolcanoId: string | null
   onSelectVolcano: (volcanoId: string) => void
+  skyMarkers: ReactNode // planes and other things above the land, as SVG
+  skyCard: ReactNode // the card for whichever one of them is selected
   now: Date
   onSelectPoint: (point: Point) => void // called with the spot on the map that was clicked
   onClosePopup: () => void // closes whichever card is open
@@ -36,6 +38,8 @@ export function NzMap({
   volcanoes,
   selectedVolcanoId,
   onSelectVolcano,
+  skyMarkers,
+  skyCard,
   now,
   onSelectPoint,
   onClosePopup,
@@ -106,6 +110,8 @@ export function NzMap({
         {/* Volcanoes out at sea, like Whakaari/White Island */}
         {drawVolcanoes(null)}
 
+        {skyMarkers}
+
         {/* Drawn last so it sits on top of everything.
             The key restarts the pulse each time a different quake is picked. */}
         {selectedQuake && (
@@ -131,6 +137,8 @@ export function NzMap({
           onClose={onClosePopup}
         />
       )}
+
+      {skyCard}
 
       {/* The key changes when the set of warnings changes, so the card pops in again. */}
       {selectedWarnings.length > 0 && (

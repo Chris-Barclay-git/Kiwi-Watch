@@ -13,19 +13,25 @@ export type PolledData<T> =
 
 // Loads something when the component first appears, then again on a timer.
 // `load` must be the same function every time (e.g. one made outside the component).
+// While it is null, nothing is loaded.
 export function usePolledData<T>(
-  load: () => Promise<T>,
+  load: (() => Promise<T>) | null,
   everyMs: number,
 ): PolledData<T> {
   const [state, setState] = useState<PolledData<T>>({ status: 'loading' })
 
   useEffect(() => {
+    if (load === null) {
+      return
+    }
+    const loadNow = load
+
     // If the component goes away before an answer arrives, we ignore the answer.
     let isStillWanted = true
 
     async function refresh() {
       try {
-        const data = await load()
+        const data = await loadNow()
         if (isStillWanted) {
           setState({
             status: 'ready',

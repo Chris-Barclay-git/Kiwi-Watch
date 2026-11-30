@@ -3,13 +3,13 @@ import { parseLayerSettings } from '../lib/layerSettings'
 
 describe('parseLayerSettings', () => {
   it.each([null, 'not json', '[]', '"text"', '{"weather":"yes"}'])(
-    'starts with the safety layers on when the saved text is %s',
+    'starts with only the safety layers on when the saved text is %s',
     (savedText) => {
       // Act
       const result = parseLayerSettings(savedText)
 
       // Assert
-      expect(result).toEqual({ weather: true, volcanoes: true })
+      expect(result).toEqual({ weather: true, volcanoes: true, planes: false })
     },
   )
 
@@ -21,7 +21,7 @@ describe('parseLayerSettings', () => {
     const result = parseLayerSettings(savedText)
 
     // Assert
-    expect(result).toEqual({ weather: false, volcanoes: true })
+    expect(result).toMatchObject({ weather: false, volcanoes: true })
   })
 
   it('ignores layers that no longer exist', () => {

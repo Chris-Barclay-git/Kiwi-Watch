@@ -18,6 +18,10 @@ export function Disclaimer() {
         <a href="https://www.geonet.org.nz" className={styles.link}>
           GeoNet
         </a>
+        . Plane positions come from{' '}
+        <a href="https://opensky-network.org" className={styles.link}>
+          The OpenSky Network
+        </a>
         . Weather warnings are made freely available by{' '}
         <a href="https://www.metservice.com" className={styles.link}>
           MetService

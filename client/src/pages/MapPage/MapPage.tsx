@@ -1,28 +1,39 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { LayerBar } from '../../components/LayerBar/LayerBar'
+import { MapNote } from '../../components/MapNote/MapNote'
 import { NzMap } from '../../components/NzMap/NzMap'
+import { PlaneMarker } from '../../components/PlaneMarker/PlaneMarker'
+import { PlanePopup } from '../../components/PlanePopup/PlanePopup'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
 import { VolcanoStatus } from '../../components/VolcanoStatus/VolcanoStatus'
 import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
 import { useLayers } from '../../hooks/useLayers'
+import { useNow } from '../../hooks/useNow'
+import { usePlanes } from '../../hooks/usePlanes'
 import { useQuakes } from '../../hooks/useQuakes'
 import { useVolcanoes } from '../../hooks/useVolcanoes'
 import { useWarnings } from '../../hooks/useWarnings'
 import { formatClockTime } from '../../lib/formatClockTime'
+import { placePlanes } from '../../lib/placePlanes'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
+import { planesMessage } from '../../lib/planesMessage'
 import type { Point } from '../../lib/projection'
 import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
 
-// What is selected on the map: a quake, a volcano, or a spot that was clicked. null means nothing.
+// What is selected on the map: a quake, a volcano, a plane, or a spot that was clicked. null means nothing.
 // It's one value, so only one card can be open at a time.
 type Selection =
   | { kind: 'quake'; id: string }
   | { kind: 'volcano'; id: string }
+  | { kind: 'plane'; id: string }
   | { kind: 'spot'; point: Point }
   | null
+
+// How often times and moving things are brought up to date.
+const MOVE_EVERY_MS = 5_000
 
 // The home page: the NZ map with its warnings, and the list of recent quakes.
 export function MapPage() {
@@ -47,6 +58,14 @@ export function MapPage() {
   // Which kinds of information are switched on.
   const { layers, toggleLayer } = useLayers()
 
+  // The planes, moved along to where they should be by now.
+  const now = useNow(MOVE_EVERY_MS)
+  const planesState = usePlanes(layers.planes)
+  const placedPlanes =
+    layers.planes && planesState.status === 'ready'
+      ? placePlanes(planesState.data, now)
+      : []
+
   // What is selected. It lives here so the map and the list can both use it.
   const [selection, setSelection] = useState<Selection>(null)
 
@@ -70,6 +89,11 @@ export function MapPage() {
     selected?.kind === 'quake'
       ? (quakes.find((quake) => quake.id === selected.id) ?? null)
       : null
+
+  const selectedPlane =
+    selected?.kind === 'plane'
+      ? placedPlanes.find(({ plane }) => plane.id === selected.id)
+      : undefined
 
   // The warnings to show in the card, worst first.
   function findSelectedWarnings() {
@@ -103,8 +127,6 @@ export function MapPage() {
     clearPickedWarning()
   }, [clearPickedWarning])
 
-  const now = new Date()
-
   return (
     <div className={styles.layout}>
       <div className={styles.map}>
@@ -118,6 +140,25 @@ export function MapPage() {
           volcanoes={layers.volcanoes ? placedVolcanoes : []}
           selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
           onSelectVolcano={(id) => select({ kind: 'volcano', id })}
+          skyMarkers={placedPlanes.map(({ plane, position }) => (
+            <PlaneMarker
+              key={plane.id}
+              plane={plane}
+              position={position}
+              isSelected={plane.id === selectedPlane?.plane.id}
+              onSelect={(id) => select({ kind: 'plane', id })}
+            />
+          ))}
+          skyCard={
+            selectedPlane && (
+              <PlanePopup
+                key={selectedPlane.plane.id}
+                plane={selectedPlane.plane}
+                position={selectedPlane.position}
+                onClose={clearSelection}
+              />
+            )
+          }
           now={now}
           onSelectPoint={(point) => select({ kind: 'spot', point })}
           onClosePopup={clearSelection}
@@ -140,6 +181,10 @@ export function MapPage() {
         )}
 
         {layers.volcanoes && <VolcanoStatus state={volcanoesState} />}
+
+        {layers.planes && (
+          <MapNote>{planesMessage(planesState, placedPlanes.length)}</MapNote>
+        )}
       </div>
 
       <section className={styles.panel} aria-labelledby="recent-quakes-heading">
