@@ -7,7 +7,7 @@ import {
 } from '../data/nzOutline'
 import type { LatLng } from '../data/nzOutline'
 import { projectToMapClamped } from '../lib/projection'
-import { isPointInPolygon } from '../lib/warningsAtPoint'
+import { isPointInPolygon } from '../lib/pointInPolygon'
 
 // Is this real-world spot inside the island's shape on our map?
 function isOnIsland([latitude, longitude]: LatLng, island: LatLng[]): boolean {

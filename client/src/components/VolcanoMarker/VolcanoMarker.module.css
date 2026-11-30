@@ -1,0 +1,71 @@
+.volcano {
+  cursor: pointer;
+  outline: none; /* the ring around .target shows focus instead */
+}
+
+/* The colour at the top of the volcano, by alert level */
+.minor {
+  --lava: var(--sun-yellow);
+}
+
+.heightened {
+  --lava: var(--warning-orange);
+}
+
+.erupting {
+  --lava: var(--warning-red);
+}
+
+.target {
+  fill: transparent;
+}
+
+.volcano:focus-visible .target {
+  fill: rgb(255 255 255 / 0.7);
+  stroke: var(--outline-dark);
+  stroke-width: 2;
+}
+
+.mountain {
+  fill: #8a5a3c;
+}
+
+.lava {
+  fill: var(--lava);
+}
+
+.mountain,
+.lava {
+  stroke: var(--outline-dark);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.puff {
+  fill: white;
+  stroke: var(--outline-dark);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: puff 2.4s ease-out infinite;
+  animation-fill-mode: backwards;
+}
+
+/* Each puff rises, grows and fades, then starts again. */
+@keyframes puff {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px) scale(1.3);
+  }
+}
+
+/* For people who've asked for less motion, the smoke stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .puff {
+    animation: none;
+  }
+}

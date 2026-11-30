@@ -1,33 +1,28 @@
 import { useRef } from 'react'
 import type { MouseEvent } from 'react'
-import {
-  NORTH_ISLAND,
-  SOUTH_ISLAND,
-  STEWART_ISLAND,
-} from '../../data/nzOutline'
-import { outlineToPath } from '../../lib/outlineToPath'
+import { ISLANDS } from '../../data/islands'
+import { islandAtPoint } from '../../lib/islandAtPoint'
 import { MAP_HEIGHT, MAP_WIDTH } from '../../lib/projection'
+import type { PlacedVolcano } from '../../lib/placeVolcanoes'
 import type { Point } from '../../lib/projection'
 import type { Quake } from '../../types/quake'
 import type { Warning } from '../../types/warning'
 import { Island } from '../Island/Island'
 import { QuakeMarker } from '../QuakeMarker/QuakeMarker'
 import { QuakePopup } from '../QuakePopup/QuakePopup'
+import { VolcanoMarker } from '../VolcanoMarker/VolcanoMarker'
+import { VolcanoPopup } from '../VolcanoPopup/VolcanoPopup'
 import { WarningPopup } from '../WarningPopup/WarningPopup'
 import styles from './NzMap.module.css'
-
-// The islands we draw: a name for the tooltip, and the SVG shape built from the outline.
-const ISLANDS = [
-  { name: 'North Island', path: outlineToPath(NORTH_ISLAND) },
-  { name: 'South Island', path: outlineToPath(SOUTH_ISLAND) },
-  { name: 'Stewart Island', path: outlineToPath(STEWART_ISLAND) },
-]
 
 interface NzMapProps {
   selectedQuake: Quake | null // the quake to mark on the map, or null for none
   warnings: Warning[] // the weather warnings to colour in
   pickedWarningId: string | null // the warning to make stand out, or null for none
   selectedWarnings: Warning[] // the warnings to show in the card (empty for none)
+  volcanoes: PlacedVolcano[] // the volcanoes to draw, and where
+  selectedVolcanoId: string | null
+  onSelectVolcano: (volcanoId: string) => void
   now: Date
   onSelectPoint: (point: Point) => void // called with the spot on the map that was clicked
   onClosePopup: () => void // closes whichever card is open
@@ -38,10 +33,17 @@ export function NzMap({
   warnings,
   pickedWarningId,
   selectedWarnings,
+  volcanoes,
+  selectedVolcanoId,
+  onSelectVolcano,
   now,
   onSelectPoint,
   onClosePopup,
 }: NzMapProps) {
+  const selectedVolcano = volcanoes.find(
+    ({ volcano }) => volcano.id === selectedVolcanoId,
+  )
+
   const svgRef = useRef<SVGSVGElement>(null)
 
   // Turns a click on the screen into a spot on the map's own 500 x 710 grid,
@@ -58,6 +60,24 @@ export function NzMap({
     onSelectPoint({ x: mapPoint.x, y: mapPoint.y })
   }
 
+  // The volcanoes on one island, or the ones out at sea (null).
+  // Our list has the highest alert level first, so we draw it backwards:
+  // the last one drawn sits on top.
+  function drawVolcanoes(islandName: string | null) {
+    return volcanoes
+      .filter(({ position }) => islandAtPoint(position) === islandName)
+      .reverse()
+      .map(({ volcano, position }) => (
+        <VolcanoMarker
+          key={volcano.id}
+          volcano={volcano}
+          position={position}
+          isSelected={volcano.id === selectedVolcanoId}
+          onSelect={onSelectVolcano}
+        />
+      ))
+  }
+
   return (
     <div className={styles.wrapper}>
       {/* The viewBox is the map's own coordinate system (the same 500 wide by 710 tall
@@ -69,7 +89,7 @@ export function NzMap({
         role="group"
         aria-label="Map of New Zealand"
       >
-        {/* Each island draws its own weather colours, so they hop with it. */}
+        {/* Each island draws its own weather colours and volcanoes, so they hop with it. */}
         {ISLANDS.map((island) => (
           <Island
             key={island.name}
@@ -78,8 +98,13 @@ export function NzMap({
             warnings={warnings}
             pickedWarningId={pickedWarningId}
             onSelectArea={handleAreaClick}
-          />
+          >
+            {drawVolcanoes(island.name)}
+          </Island>
         ))}
+
+        {/* Volcanoes out at sea, like Whakaari/White Island */}
+        {drawVolcanoes(null)}
 
         {/* Drawn last so it sits on top of everything.
             The key restarts the pulse each time a different quake is picked. */}
@@ -94,6 +119,15 @@ export function NzMap({
           key={selectedQuake.id}
           quake={selectedQuake}
           now={now}
+          onClose={onClosePopup}
+        />
+      )}
+
+      {selectedVolcano && (
+        <VolcanoPopup
+          key={selectedVolcano.volcano.id}
+          volcano={selectedVolcano.volcano}
+          position={selectedVolcano.position}
           onClose={onClosePopup}
         />
       )}

@@ -16,8 +16,10 @@ import { submitAnswer } from './db/submitAnswer'
 import { createCache } from './lib/createCache'
 import { createCachedGetter } from './lib/createCachedGetter'
 import { fetchQuakes } from './lib/fetchQuakes'
+import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { Quake } from './types/quake'
+import type { Volcano } from './types/volcano'
 import type { WarningsResult } from './types/warning'
 
 // Hosting services (like Render) tell us which port to use. Locally it's 3001.
@@ -34,7 +36,7 @@ const AUTH0_AUDIENCE = process.env.AUTH0_AUDIENCE ?? 'https://kiwi-watch/api'
 const CLIENT_DIST = fileURLToPath(new URL('../../client/dist', import.meta.url))
 
 // Put the pieces together. Each one is: cache + outside service -> getter.
-// Quakes can change any minute. Weather warnings change much less often.
+// Quakes can change any minute. Weather warnings and volcanoes change much less often.
 const getQuakes = createCachedGetter(
   () => fetchQuakes(),
   createCache<Quake[]>(ONE_MINUTE),
@@ -42,6 +44,10 @@ const getQuakes = createCachedGetter(
 const getWarnings = createCachedGetter(
   () => fetchWarnings(),
   createCache<WarningsResult>(FIVE_MINUTES),
+)
+const getVolcanoes = createCachedGetter(
+  () => fetchVolcanoes(),
+  createCache<Volcano[]>(FIVE_MINUTES),
 )
 
 // Checks that a request comes with a valid login token for our API.
@@ -78,7 +84,14 @@ async function start() {
       setItemPacked(db, await findOrCreateUser(db, auth0Id), itemId, packed),
   }
 
-  const app = createApp(getQuakes, getWarnings, quiz, goBag, requireLogin)
+  const app = createApp(
+    getQuakes,
+    getWarnings,
+    getVolcanoes,
+    quiz,
+    goBag,
+    requireLogin,
+  )
 
   // When the React app has been built, serve it from here too, so one server
   // does everything. While developing there's no build, so Vite serves it instead.
