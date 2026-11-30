@@ -1,5 +1,5 @@
 .ship {
-  transition: transform 5s linear;
+  transition: transform 1s linear; /* matches MOVE_EVERY_MS in MapPage */
 }
 
 .hull,

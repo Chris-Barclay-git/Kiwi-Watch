@@ -80,7 +80,11 @@ export function MapPage() {
   const { layers, toggleLayer } = useLayers()
 
   // The planes, moved along to where they should be by now.
-  const isMoving = layers.planes || layers.satellites || layers.spaceStation
+  const isMoving =
+    layers.planes ||
+    layers.ships ||
+    layers.satellites ||
+    layers.spaceStation
   const now = useNow(isMoving ? MOVE_EVERY_MS : IDLE_EVERY_MS)
 
   // Markers glide towards this moment, so they arrive at the right place at the right time.
@@ -104,7 +108,7 @@ export function MapPage() {
   const shipsState = useShips(layers.ships)
   const placedShips =
     layers.ships && shipsState.status === 'ready'
-      ? placeShips(shipsState.data, now)
+      ? placeShips(shipsState.data, glideTarget)
       : []
 
   // The satellites and the space station.

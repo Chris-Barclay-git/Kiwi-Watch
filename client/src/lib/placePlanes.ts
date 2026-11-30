@@ -1,8 +1,8 @@
 import type { Plane } from '../types/plane'
+import type { Place } from './globe'
+import { moveAlong } from './moveAlong'
 import { projectToMap } from './projection'
 import type { Point } from './projection'
-
-const METRES_PER_DEGREE = 111_320
 
 // After this long we no longer guess where a plane has got to.
 const MAX_AGE_MS = 15 * 60_000
@@ -13,26 +13,14 @@ export interface PlacedPlane {
 }
 
 // Estimates where a plane is now, as if it kept flying the same way at the same speed.
-export function estimatePosition(
-  plane: Plane,
-  now: Date,
-): { latitude: number; longitude: number } {
+export function estimatePosition(plane: Plane, now: Date): Place {
   const { latitude, longitude, heading, speed, seenAt } = plane
   if (heading === null || speed === null) return { latitude, longitude }
 
   // Clocks can disagree a little, so never go backwards.
   const ageMs = Math.max(0, now.getTime() - new Date(seenAt).getTime())
   const distance = speed * (ageMs / 1000)
-  const direction = (heading * Math.PI) / 180
-
-  // Lines of longitude get closer together away from the equator.
-  const metresPerDegreeEast =
-    METRES_PER_DEGREE * Math.cos((latitude * Math.PI) / 180)
-
-  return {
-    latitude: latitude + (distance * Math.cos(direction)) / METRES_PER_DEGREE,
-    longitude: longitude + (distance * Math.sin(direction)) / metresPerDegreeEast,
-  }
+  return moveAlong({ latitude, longitude }, heading, distance)
 }
 
 // Works out where each plane goes on the map.
