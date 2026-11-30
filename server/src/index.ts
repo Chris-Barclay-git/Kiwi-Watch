@@ -89,10 +89,10 @@ const getPlanes = createCachedGetter(
   { retryAfterMs: ELEVEN_MINUTES },
 )
 
-// OpenSeaFeed's free list is brought up to date every 10 minutes, and it's a big download.
+// Open Waters allows 120 requests a minute, and this makes 3.
 const getShips = createCachedGetter(
   () => fetchShips(),
-  createCache<Ship[]>(TEN_MINUTES),
+  createCache<Ship[]>(ONE_MINUTE),
   { retryAfterMs: ONE_MINUTE },
 )
 

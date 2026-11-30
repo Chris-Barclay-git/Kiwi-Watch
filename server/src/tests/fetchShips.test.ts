@@ -2,33 +2,36 @@ import { describe, expect, it } from 'vitest'
 import { fetchShips } from '../lib/fetchShips'
 
 const NOW = Date.parse('2026-11-30T00:00:00Z')
-const MINUTE = 60_000
 
-// Makes a cargo ship near New Zealand, where some parts can be changed.
+// Makes a cargo ship, where some parts can be changed.
 function buildVessel(changes: Record<string, unknown> = {}) {
   return {
-    mmsi: 229054000,
-    lat: -34.73,
-    lon: 173.99,
-    sog: 13.1,
-    cog: 308.1,
-    hdg: 309,
-    name: 'CMA CGM DUTCH HARBOR',
-    type: 71,
-    dest: 'AUSYD',
-    ts: NOW - 5 * MINUTE,
-    ...changes,
+    geometry: { type: 'Point', coordinates: [173.99, -34.73] },
+    properties: {
+      mmsi: 229054000,
+      name: 'CMA CGM DUTCH HARBOR',
+      type: 71,
+      sog: 13.1,
+      cog: 308.1,
+      heading: 309,
+      destination: 'AUSYD',
+      seen: '2026-11-29T23:55:00Z',
+      ...changes,
+    },
   }
 }
 
-function fetchShipsFrom(vessels: unknown[]) {
-  const fakeFetch = (async () =>
-    new Response(JSON.stringify({ vessels }))) as typeof fetch
+// Every strip answers with the same vessels.
+function fetchShipsFrom(features: unknown[], requestedUrls: string[] = []) {
+  const fakeFetch = (async (url: string) => {
+    requestedUrls.push(url)
+    return new Response(JSON.stringify({ features }))
+  }) as typeof fetch
   return fetchShips(fakeFetch, () => NOW)
 }
 
 describe('fetchShips', () => {
-  it('returns ships in our shape', async () => {
+  it('returns ships in our shape, each one once', async () => {
     // Arrange
     const vessels = [buildVessel()]
 
@@ -46,20 +49,40 @@ describe('fetchShips', () => {
         latitude: -34.73,
         longitude: 173.99,
         heading: 309,
+        course: 308.1,
         speed: 13.1,
-        seenAt: '2026-11-29T23:55:00.000Z',
+        seenAt: '2026-11-29T23:55:00Z',
       },
     ])
   })
 
+  it('asks for the whole map in strips small enough for Open Waters', async () => {
+    // Arrange
+    const requestedUrls: string[] = []
+
+    // Act
+    await fetchShipsFrom([], requestedUrls)
+
+    // Assert
+    const boxes = requestedUrls.map((url) =>
+      new URL(url).searchParams.get('bbox')!.split(',').map(Number),
+    )
+    for (const [south, west, north, east] of boxes) {
+      expect((north - south) * (east - west)).toBeLessThanOrEqual(100)
+    }
+    expect(Math.min(...boxes.map(([south]) => south))).toBe(-48.5)
+    expect(Math.max(...boxes.map(([, , north]) => north))).toBe(-33.5)
+  })
+
   it.each([
-    { name: 'far from New Zealand', changes: { lat: 51.7, lon: 5.06 } },
-    { name: 'without a position', changes: { lat: undefined } },
     { name: 'without a name', changes: { name: ' ' } },
     { name: 'of unknown type', changes: { type: undefined } },
     { name: 'that are sailing boats', changes: { type: 36 } },
     { name: 'that are pleasure boats', changes: { type: 37 } },
-    { name: 'not heard from for an hour', changes: { ts: NOW - 61 * MINUTE } },
+    {
+      name: 'not heard from for an hour',
+      changes: { seen: '2026-11-29T22:59:00Z' },
+    },
   ])('leaves out ships $name', async ({ changes }) => {
     // Arrange
     const vessels = [buildVessel(changes)]
@@ -91,8 +114,12 @@ describe('fetchShips', () => {
 
   it.each([
     { name: 'the way it points', changes: {}, expected: 309 },
-    { name: 'the way it moves', changes: { hdg: 511 }, expected: 308.1 },
-    { name: 'nothing', changes: { hdg: 511, cog: 360 }, expected: null },
+    { name: 'the way it moves', changes: { heading: 511 }, expected: 308.1 },
+    {
+      name: 'nothing',
+      changes: { heading: undefined, cog: 360 },
+      expected: null,
+    },
   ])('uses $name as the heading', async ({ changes, expected }) => {
     // Arrange
     const vessels = [buildVessel(changes)]
@@ -115,7 +142,7 @@ describe('fetchShips', () => {
     expect(ship.speed).toBe(0)
   })
 
-  it('throws an error when OpenSeaFeed responds with a failure status', async () => {
+  it('throws an error when Open Waters responds with a failure status', async () => {
     // Arrange
     const fakeFetch = (async () =>
       new Response('Busy', { status: 503 })) as typeof fetch
@@ -124,6 +151,6 @@ describe('fetchShips', () => {
     const act = () => fetchShips(fakeFetch)
 
     // Assert
-    await expect(act()).rejects.toThrow('OpenSeaFeed responded with status 503')
+    await expect(act()).rejects.toThrow('Open Waters responded with status 503')
   })
 })

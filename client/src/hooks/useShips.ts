@@ -5,7 +5,7 @@ import type { PolledData } from './usePolledData'
 
 export type ShipsState = PolledData<Ship[]>
 
-const REFRESH_EVERY_MS = 5 * 60_000 // five minutes. Our server asks OpenSeaFeed less often.
+const REFRESH_EVERY_MS = 60_000 // one minute, the same as the server's cache
 
 function loadShips() {
   return fetchShips()
