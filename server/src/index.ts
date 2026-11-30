@@ -16,11 +16,13 @@ import { submitAnswer } from './db/submitAnswer'
 import { createCache } from './lib/createCache'
 import { createFileCache } from './lib/createFileCache'
 import { createCachedGetter } from './lib/createCachedGetter'
+import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchQuakes } from './lib/fetchQuakes'
 import { fetchSatellites } from './lib/fetchSatellites'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
+import type { EmergencyAlert } from './types/emergencyAlert'
 import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
 import type { Satellite } from './types/satellite'
@@ -60,6 +62,10 @@ const getWarnings = createCachedGetter(
 const getVolcanoes = createCachedGetter(
   () => fetchVolcanoes(),
   createCache<Volcano[]>(FIVE_MINUTES),
+)
+const getEmergencyAlerts = createCachedGetter(
+  () => fetchEmergencyAlerts(),
+  createCache<EmergencyAlert[]>(ONE_MINUTE),
 )
 
 // OpenSky lets us spend 400 credits a day, and our map costs 3 each time.
@@ -118,6 +124,7 @@ async function start() {
     getVolcanoes,
     getPlanes,
     getSatellites,
+    getEmergencyAlerts,
     quiz,
     goBag,
     requireLogin,
