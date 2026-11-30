@@ -7,6 +7,13 @@
   z-index: 2;
 }
 
+/* Keeps up with a marker that moves every five seconds. */
+.glides {
+  transition:
+    left 5s linear,
+    top 5s linear;
+}
+
 .card {
   --card-width: min(220px, 70vw);
 
@@ -123,6 +130,10 @@
 @media (prefers-reduced-motion: reduce) {
   .card {
     animation: none;
+  }
+
+  .glides {
+    transition: none;
   }
 }
 

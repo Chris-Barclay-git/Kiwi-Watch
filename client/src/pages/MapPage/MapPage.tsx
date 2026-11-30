@@ -6,12 +6,16 @@ import { NzMap } from '../../components/NzMap/NzMap'
 import { PlaneMarker } from '../../components/PlaneMarker/PlaneMarker'
 import { PlanePopup } from '../../components/PlanePopup/PlanePopup'
 import { QuakeList } from '../../components/QuakeList/QuakeList'
+import { SatelliteMarker } from '../../components/SatelliteMarker/SatelliteMarker'
+import { SatellitePopup } from '../../components/SatellitePopup/SatellitePopup'
+import { StationEdgeMarker } from '../../components/StationEdgeMarker/StationEdgeMarker'
 import { VolcanoStatus } from '../../components/VolcanoStatus/VolcanoStatus'
 import { WarningStatus } from '../../components/WarningStatus/WarningStatus'
 import { useLayers } from '../../hooks/useLayers'
 import { useNow } from '../../hooks/useNow'
 import { usePlanes } from '../../hooks/usePlanes'
 import { useQuakes } from '../../hooks/useQuakes'
+import { useSpace } from '../../hooks/useSpace'
 import { useVolcanoes } from '../../hooks/useVolcanoes'
 import { useWarnings } from '../../hooks/useWarnings'
 import { formatClockTime } from '../../lib/formatClockTime'
@@ -19,16 +23,19 @@ import { placePlanes } from '../../lib/placePlanes'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
 import { planesMessage } from '../../lib/planesMessage'
 import type { Point } from '../../lib/projection'
+import { satellitesMessage, stationMessage } from '../../lib/spaceMessages'
 import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
 
-// What is selected on the map: a quake, a volcano, a plane, or a spot that was clicked. null means nothing.
+// What is selected on the map: a quake, a volcano, a plane,
+// something in orbit, or a spot that was clicked. null means nothing.
 // It's one value, so only one card can be open at a time.
 type Selection =
   | { kind: 'quake'; id: string }
   | { kind: 'volcano'; id: string }
   | { kind: 'plane'; id: string }
+  | { kind: 'satellite'; id: string }
   | { kind: 'spot'; point: Point }
   | null
 
@@ -66,6 +73,9 @@ export function MapPage() {
       ? placePlanes(planesState.data, now)
       : []
 
+  // The satellites and the space station.
+  const space = useSpace(layers, now)
+
   // What is selected. It lives here so the map and the list can both use it.
   const [selection, setSelection] = useState<Selection>(null)
 
@@ -93,6 +103,13 @@ export function MapPage() {
   const selectedPlane =
     selected?.kind === 'plane'
       ? placedPlanes.find(({ plane }) => plane.id === selected.id)
+      : undefined
+
+  const selectedSatellite =
+    selected?.kind === 'satellite'
+      ? [...space.overMap, ...(space.station ? [space.station] : [])].find(
+          ({ satellite }) => satellite.id === selected.id,
+        )
       : undefined
 
   // The warnings to show in the card, worst first.
@@ -127,6 +144,85 @@ export function MapPage() {
     clearPickedWarning()
   }, [clearPickedWarning])
 
+  // Everything that flies over the land, as map markers.
+  function drawSkyMarkers() {
+    const { station } = space
+    const onSelectSatellite = (id: string) => select({ kind: 'satellite', id })
+
+    return (
+      <>
+        {placedPlanes.map(({ plane, position }) => (
+          <PlaneMarker
+            key={plane.id}
+            plane={plane}
+            position={position}
+            isSelected={plane.id === selectedPlane?.plane.id}
+            onSelect={(id) => select({ kind: 'plane', id })}
+          />
+        ))}
+
+        {space.overMap.map(({ satellite, location, position }) => (
+          <SatelliteMarker
+            key={satellite.id}
+            satellite={satellite}
+            location={location}
+            position={position}
+            isSelected={satellite.id === selectedSatellite?.satellite.id}
+            onSelect={onSelectSatellite}
+          />
+        ))}
+
+        {station?.isOverMap && (
+          <SatelliteMarker
+            satellite={station.satellite}
+            location={station.location}
+            position={station.position}
+            isSelected={selectedSatellite === station}
+            onSelect={onSelectSatellite}
+          />
+        )}
+
+        {station && !station.isOverMap && (
+          <StationEdgeMarker
+            position={station.position}
+            direction={station.direction}
+            isSelected={selectedSatellite === station}
+            onSelect={() => onSelectSatellite(station.satellite.id)}
+          />
+        )}
+      </>
+    )
+  }
+
+  // The card for the selected plane, satellite or space station.
+  function drawSkyCard() {
+    if (selectedPlane) {
+      return (
+        <PlanePopup
+          key={selectedPlane.plane.id}
+          plane={selectedPlane.plane}
+          position={selectedPlane.position}
+          onClose={clearSelection}
+        />
+      )
+    }
+    if (selectedSatellite) {
+      return (
+        <SatellitePopup
+          key={selectedSatellite.satellite.id}
+          satellite={selectedSatellite.satellite}
+          location={selectedSatellite.location}
+          position={selectedSatellite.position}
+          isOffMap={
+            selectedSatellite === space.station && !space.station.isOverMap
+          }
+          onClose={clearSelection}
+        />
+      )
+    }
+    return null
+  }
+
   return (
     <div className={styles.layout}>
       <div className={styles.map}>
@@ -140,25 +236,8 @@ export function MapPage() {
           volcanoes={layers.volcanoes ? placedVolcanoes : []}
           selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
           onSelectVolcano={(id) => select({ kind: 'volcano', id })}
-          skyMarkers={placedPlanes.map(({ plane, position }) => (
-            <PlaneMarker
-              key={plane.id}
-              plane={plane}
-              position={position}
-              isSelected={plane.id === selectedPlane?.plane.id}
-              onSelect={(id) => select({ kind: 'plane', id })}
-            />
-          ))}
-          skyCard={
-            selectedPlane && (
-              <PlanePopup
-                key={selectedPlane.plane.id}
-                plane={selectedPlane.plane}
-                position={selectedPlane.position}
-                onClose={clearSelection}
-              />
-            )
-          }
+          skyMarkers={drawSkyMarkers()}
+          skyCard={drawSkyCard()}
           now={now}
           onSelectPoint={(point) => select({ kind: 'spot', point })}
           onClosePopup={clearSelection}
@@ -184,6 +263,22 @@ export function MapPage() {
 
         {layers.planes && (
           <MapNote>{planesMessage(planesState, placedPlanes.length)}</MapNote>
+        )}
+
+        {layers.spaceStation && (
+          <MapNote>
+            {stationMessage(
+              space.state,
+              space.station?.isOverMap ?? false,
+              space.nextStationTime,
+            )}
+          </MapNote>
+        )}
+
+        {layers.satellites && (
+          <MapNote>
+            {satellitesMessage(space.state, space.overMap.length)}
+          </MapNote>
         )}
       </div>
 
