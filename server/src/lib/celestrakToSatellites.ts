@@ -1,33 +1,37 @@
-import type { Satellite, SatelliteKind } from '../types/satellite'
+import type { SatelliteGroup } from '../data/satelliteGroups'
+import type { Satellite } from '../types/satellite'
 import { parseCsv } from './parseCsv'
 
-// The crewed space stations: the ISS and China's Tiangong.
-const STATION_IDS = ['25544', '48274']
-
 // Full names for CelesTrak's short owner codes. CIS covers the Soviet Union too.
+// An owner that isn't here is left blank.
 const OWNER_NAMES: Record<string, string> = {
   ARGN: 'Argentina',
+  AUS: 'Australia',
+  BRAZ: 'Brazil',
   CA: 'Canada',
   CIS: 'Russia or the former Soviet Union',
   ESA: 'European Space Agency',
+  EUME: 'EUMETSAT (Europe)',
   FR: 'France',
+  GER: 'Germany',
   IND: 'India',
+  INDO: 'Indonesia',
+  IRID: 'Iridium (company)',
   ISS: 'International',
   IT: 'Italy',
   JPN: 'Japan',
   PRC: 'China',
+  SING: 'Singapore',
+  SKOR: 'Republic of Korea',
+  SPN: 'Spain',
+  UAE: 'United Arab Emirates',
+  UK: 'United Kingdom',
   US: 'United States',
 }
 
-function toKind(id: string, objectType: string | undefined): SatelliteKind {
-  if (STATION_IDS.includes(id)) return 'station'
-  if (objectType === 'R/B') return 'rocket'
-  if (objectType === 'DEB') return 'debris'
-  return 'satellite'
-}
-
-// Joins CelesTrak's two lists: the orbits, and who owns each object.
+// Joins CelesTrak's two lists for a group: the orbits, and who owns each satellite.
 export function celestrakToSatellites(
+  group: SatelliteGroup,
   orbitsCsv: string,
   catalogueCsv: string,
 ): Satellite[] {
@@ -35,15 +39,16 @@ export function celestrakToSatellites(
     parseCsv(catalogueCsv).map((row) => [row.NORAD_CAT_ID, row]),
   )
 
-  return parseCsv(orbitsCsv).map((orbit) => {
-    const id = orbit.NORAD_CAT_ID
-    const details = catalogue.get(id)
-    return {
-      id,
-      name: orbit.OBJECT_NAME,
-      kind: toKind(id, details?.OBJECT_TYPE),
-      owner: OWNER_NAMES[details?.OWNER ?? ''] ?? null,
-      orbit,
-    }
-  })
+  return parseCsv(orbitsCsv)
+    .filter(({ NORAD_CAT_ID }) => group.onlyIds?.includes(NORAD_CAT_ID) ?? true)
+    .map((orbit) => {
+      const ownerCode = catalogue.get(orbit.NORAD_CAT_ID)?.OWNER ?? ''
+      return {
+        id: orbit.NORAD_CAT_ID,
+        name: orbit.OBJECT_NAME,
+        purpose: group.purpose,
+        owner: OWNER_NAMES[ownerCode] ?? null,
+        orbit,
+      }
+    })
 }

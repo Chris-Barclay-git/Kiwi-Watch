@@ -165,7 +165,7 @@ export function createApp(
     jsonRoute(getShips, 'Could not get ships from OpenSeaFeed right now'),
   )
 
-  // GET /api/satellites -> a list of the brightest objects in orbit as JSON
+  // GET /api/satellites -> a list of satellites and their orbits as JSON
   app.get(
     '/api/satellites',
     jsonRoute(

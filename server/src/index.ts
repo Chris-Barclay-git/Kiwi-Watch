@@ -5,6 +5,7 @@ import { auth } from 'express-oauth2-jwt-bearer'
 import { createApp } from './app'
 import type { GoBagService, QuizService } from './app'
 import { QUIZ_QUESTIONS } from './data/quizQuestions'
+import { SATELLITE_GROUPS } from './data/satelliteGroups'
 import { TIDE_PORTS } from './data/tidePorts'
 import { db } from './db/connection'
 import { findOrCreateUser } from './db/findOrCreateUser'
@@ -17,15 +18,20 @@ import { submitAnswer } from './db/submitAnswer'
 import { createCache } from './lib/createCache'
 import { createFileCache } from './lib/createFileCache'
 import { createCachedGetter } from './lib/createCachedGetter'
+import {
+  catalogueUrl,
+  fetchCelestrakCsv,
+  orbitsUrl,
+} from './lib/fetchCelestrakCsv'
 import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchPortTides } from './lib/fetchPortTides'
 import { fetchQuakes } from './lib/fetchQuakes'
-import { fetchSatellites } from './lib/fetchSatellites'
 import { fetchShips } from './lib/fetchShips'
 import { fetchVolcanoes } from './lib/fetchVolcanoes'
 import { fetchWarnings } from './lib/fetchWarnings'
 import type { EmergencyAlert } from './types/emergencyAlert'
+import { getSatellites } from './lib/getSatellites'
 import { getTides } from './lib/getTides'
 import type { Plane } from './types/plane'
 import type { Quake } from './types/quake'
@@ -91,13 +97,31 @@ const getShips = createCachedGetter(
 )
 
 // CelesTrak updates every two hours and asks us not to download more than we need.
-// Orbits barely change in a day, so twice a day is plenty.
-const getSatellites = createCachedGetter(
-  () => fetchSatellites(),
-  createFileCache<Satellite[]>(
-    `${CACHE_FOLDER}/satellites.json`,
-    TWELVE_HOURS,
+// Orbits barely change in half a day, and who owns a satellite hardly ever does.
+const satelliteSources = SATELLITE_GROUPS.map((group) => ({
+  group,
+  getOrbits: createCachedGetter(
+    () => fetchCelestrakCsv(orbitsUrl(group.name)),
+    createFileCache<string>(
+      `${CACHE_FOLDER}/orbits-${group.name}.json`,
+      TWELVE_HOURS,
+    ),
+    { retryAfterMs: TWO_HOURS },
   ),
+  getCatalogue: createCachedGetter(
+    () => fetchCelestrakCsv(catalogueUrl(group.name)),
+    createFileCache<string>(
+      `${CACHE_FOLDER}/catalogue-${group.name}.json`,
+      ONE_WEEK,
+    ),
+    { retryAfterMs: TWO_HOURS },
+  ),
+}))
+
+// Kept for a little while so people asking at the same moment share one answer.
+const getAllSatellites = createCachedGetter(
+  () => getSatellites(satelliteSources),
+  createCache<Satellite[]>(TEN_MINUTES),
   { retryAfterMs: TWO_HOURS },
 )
 
@@ -152,7 +176,7 @@ async function start() {
     getVolcanoes,
     getPlanes,
     getShips,
-    getSatellites,
+    getAllSatellites,
     () => getTides(tideSources, Date.now()),
     getEmergencyAlerts,
     quiz,

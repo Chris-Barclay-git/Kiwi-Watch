@@ -7,11 +7,11 @@
   z-index: 2;
 }
 
-/* Keeps up with a marker that moves every five seconds. */
+/* Keeps up with a marker that moves every second. */
 .glides {
   transition:
-    left 5s linear,
-    top 5s linear;
+    left 1s linear,
+    top 1s linear;
 }
 
 .card {

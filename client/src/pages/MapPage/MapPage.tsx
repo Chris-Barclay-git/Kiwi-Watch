@@ -49,8 +49,12 @@ type Selection =
   | { kind: 'spot'; point: Point }
   | null
 
-// How often times and moving things are brought up to date.
-const MOVE_EVERY_MS = 5_000
+// How often moving things are brought up to date. Their markers take this long to glide
+// to the next spot (the "1s" in their CSS), so the two must match.
+const MOVE_EVERY_MS = 1_000
+
+// How often the clock is checked when nothing is moving.
+const IDLE_EVERY_MS = 30_000
 
 // The home page: the NZ map with its warnings, and the list of recent quakes.
 export function MapPage() {
@@ -76,11 +80,17 @@ export function MapPage() {
   const { layers, toggleLayer } = useLayers()
 
   // The planes, moved along to where they should be by now.
-  const now = useNow(MOVE_EVERY_MS)
+  const isMoving = layers.planes || layers.satellites || layers.spaceStation
+  const now = useNow(isMoving ? MOVE_EVERY_MS : IDLE_EVERY_MS)
+
+  // Markers glide towards this moment, so they arrive at the right place at the right time.
+  // Aiming for "now" would leave them always a little behind.
+  const glideTarget = new Date(now.getTime() + MOVE_EVERY_MS)
+
   const planesState = usePlanes(layers.planes)
   const placedPlanes =
     layers.planes && planesState.status === 'ready'
-      ? placePlanes(planesState.data, now)
+      ? placePlanes(planesState.data, glideTarget)
       : []
 
   // The ports, and what their tides are doing.
@@ -98,7 +108,7 @@ export function MapPage() {
       : []
 
   // The satellites and the space station.
-  const space = useSpace(layers, now)
+  const space = useSpace(layers, glideTarget)
 
   // What is selected. It lives here so the map and the list can both use it.
   const [selection, setSelection] = useState<Selection>(null)
