@@ -1,0 +1,90 @@
+import type { Port } from '../types/tide'
+
+// The ports we show tides for. Each name is also LINZ's file name,
+// and the positions are the ones in LINZ's files.
+export const TIDE_PORTS: Port[] = [
+  {
+    id: 'marsden-point',
+    name: 'Marsden Point',
+    island: 'North Island',
+    latitude: -35.833,
+    longitude: 174.5,
+  },
+  {
+    id: 'auckland',
+    name: 'Auckland',
+    island: 'North Island',
+    latitude: -36.85,
+    longitude: 174.767,
+  },
+  {
+    id: 'tauranga',
+    name: 'Tauranga',
+    island: 'North Island',
+    latitude: -37.65,
+    longitude: 176.183,
+  },
+  {
+    id: 'gisborne',
+    name: 'Gisborne',
+    island: 'North Island',
+    latitude: -38.667,
+    longitude: 178.033,
+  },
+  {
+    id: 'napier',
+    name: 'Napier',
+    island: 'North Island',
+    latitude: -39.483,
+    longitude: 176.917,
+  },
+  {
+    id: 'wellington',
+    name: 'Wellington',
+    island: 'North Island',
+    latitude: -41.283,
+    longitude: 174.783,
+  },
+  {
+    id: 'port-taranaki',
+    name: 'Port Taranaki',
+    island: 'North Island',
+    latitude: -39.05,
+    longitude: 174.033,
+  },
+  {
+    id: 'nelson',
+    name: 'Nelson',
+    island: 'South Island',
+    latitude: -41.267,
+    longitude: 173.267,
+  },
+  {
+    id: 'westport',
+    name: 'Westport',
+    island: 'South Island',
+    latitude: -41.75,
+    longitude: 171.6,
+  },
+  {
+    id: 'lyttelton',
+    name: 'Lyttelton',
+    island: 'South Island',
+    latitude: -43.6,
+    longitude: 172.717,
+  },
+  {
+    id: 'dunedin',
+    name: 'Dunedin',
+    island: 'South Island',
+    latitude: -45.883,
+    longitude: 170.5,
+  },
+  {
+    id: 'bluff',
+    name: 'Bluff',
+    island: 'South Island',
+    latitude: -46.6,
+    longitude: 168.35,
+  },
+]

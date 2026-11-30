@@ -19,26 +19,30 @@ import { usePlanes } from '../../hooks/usePlanes'
 import { useQuakes } from '../../hooks/useQuakes'
 import { useShips } from '../../hooks/useShips'
 import { useSpace } from '../../hooks/useSpace'
+import { useTides } from '../../hooks/useTides'
 import { useVolcanoes } from '../../hooks/useVolcanoes'
 import { useWarnings } from '../../hooks/useWarnings'
 import { formatClockTime } from '../../lib/formatClockTime'
 import { placePlanes } from '../../lib/placePlanes'
+import { placePorts } from '../../lib/placePorts'
 import { placeShips } from '../../lib/placeShips'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
 import { planesMessage } from '../../lib/planesMessage'
 import type { Point } from '../../lib/projection'
 import { shipsMessage } from '../../lib/shipsMessage'
 import { satellitesMessage, stationMessage } from '../../lib/spaceMessages'
+import { tidesMessage } from '../../lib/tidesMessage'
 import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
 
-// What is selected on the map: a quake, a volcano, a plane, a ship,
+// What is selected on the map: a quake, a volcano, a port, a plane, a ship,
 // something in orbit, or a spot that was clicked. null means nothing.
 // It's one value, so only one card can be open at a time.
 type Selection =
   | { kind: 'quake'; id: string }
   | { kind: 'volcano'; id: string }
+  | { kind: 'port'; id: string }
   | { kind: 'plane'; id: string }
   | { kind: 'ship'; id: string }
   | { kind: 'satellite'; id: string }
@@ -77,6 +81,13 @@ export function MapPage() {
   const placedPlanes =
     layers.planes && planesState.status === 'ready'
       ? placePlanes(planesState.data, now)
+      : []
+
+  // The ports, and what their tides are doing.
+  const tidesState = useTides(layers.tides)
+  const placedPorts =
+    layers.tides && tidesState.status === 'ready'
+      ? placePorts(tidesState.data.ports, now)
       : []
 
   // The ships.
@@ -275,6 +286,9 @@ export function MapPage() {
           volcanoes={layers.volcanoes ? placedVolcanoes : []}
           selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
           onSelectVolcano={(id) => select({ kind: 'volcano', id })}
+          ports={placedPorts}
+          selectedPortId={selected?.kind === 'port' ? selected.id : null}
+          onSelectPort={(id) => select({ kind: 'port', id })}
           movingMarkers={drawMovingMarkers()}
           movingCard={drawMovingCard()}
           now={now}
@@ -299,6 +313,10 @@ export function MapPage() {
         )}
 
         {layers.volcanoes && <VolcanoStatus state={volcanoesState} />}
+
+        {layers.tides && (
+          <MapNote>{tidesMessage(tidesState, placedPorts.length)}</MapNote>
+        )}
 
         {layers.planes && (
           <MapNote>{planesMessage(planesState, placedPlanes.length)}</MapNote>
