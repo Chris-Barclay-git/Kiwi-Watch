@@ -19,7 +19,7 @@ afterEach(async () => {
 })
 
 describe('createTables', () => {
-  it('creates the users, questions, options, user_answers and go_bag_items tables', async () => {
+  it('creates every table the app needs', async () => {
     // Arrange
     // (an empty database, made in beforeEach)
 
@@ -32,6 +32,7 @@ describe('createTables', () => {
     expect(await db.schema.hasTable('options')).toBe(true)
     expect(await db.schema.hasTable('user_answers')).toBe(true)
     expect(await db.schema.hasTable('go_bag_items')).toBe(true)
+    expect(await db.schema.hasTable('download_cache')).toBe(true)
   })
 
   it('leaves existing data alone when it is run again', async () => {
