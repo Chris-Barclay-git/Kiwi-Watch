@@ -9,6 +9,7 @@
     "check:client": "cd client && npx tsc --noEmit -p tsconfig.app.json && npm test -- --run"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.0.7",
+    "esbuild": "^0.28.2"
   }
 }
