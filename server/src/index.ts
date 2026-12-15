@@ -26,6 +26,7 @@ import {
   orbitsUrl,
 } from './lib/fetchCelestrakCsv'
 import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
+import { runReachTest } from './lib/reachTest'
 import { createOpenSkyLogin } from './lib/openSkyLogin'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchPortTides } from './lib/fetchPortTides'
@@ -224,6 +225,16 @@ function start() {
     goBag,
     requireLogin,
   )
+
+  // TEMPORARY: GET /api/reach-test shows which outside services answer this server.
+  // Kept for a minute, so opening it again doesn't keep asking everyone. Remove after testing.
+  const getReachTest = createCachedGetter(
+    runReachTest,
+    createCache<Awaited<ReturnType<typeof runReachTest>>>(ONE_MINUTE),
+  )
+  app.get('/api/reach-test', async (_request, response) => {
+    response.json(await getReachTest())
+  })
 
   // When the React app has been built, serve it from here too, so one server
   // does everything. While developing there's no build, so Vite serves it instead.
