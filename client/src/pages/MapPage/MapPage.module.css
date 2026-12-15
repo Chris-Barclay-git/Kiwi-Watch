@@ -1,17 +1,7 @@
-/* Phone first: map on top, list underneath. */
-.layout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  width: 100%;
-  max-width: 1200px;
-}
-
-/* The map and the note about its weather warnings. */
+/* The map, with its notes underneath. */
 .map {
   width: 100%;
-  max-width: 660px; /* keeps the map a sensible size on big screens */
+  max-width: 720px; /* keeps the map a sensible size on big screens */
 }
 
 .hiddenNote {
@@ -28,47 +18,4 @@
 .allWarnings a {
   color: var(--outline-dark);
   font-weight: 600;
-}
-
-.panel {
-  width: 100%;
-  max-width: 420px;
-}
-
-.panelTitle {
-  margin: 0 0 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-/* On wider screens: map on the left, list on the right. */
-@media (min-width: 800px) {
-  .layout {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: center;
-  }
-
-  /* The map gets more of the room than the list. */
-  .map {
-    flex: 3;
-  }
-
-  .panel {
-    flex: 2;
-  }
-}
-
-.message {
-  margin: 0;
-  padding: 12px 0;
-  font-weight: 500;
-  color: var(--outline-dark);
-}
-
-.updated {
-  margin: -0.4rem 0 0.75rem;
-  font-size: 0.85rem;
-  color: var(--outline-dark);
-  opacity: 0.75;
 }

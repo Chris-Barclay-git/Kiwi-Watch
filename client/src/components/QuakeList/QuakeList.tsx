@@ -65,12 +65,13 @@ export function QuakeList({
   const { notable, recent } = selectQuakesToShow(
     newestFirst,
     QUAKE_LIST_OPTIONS,
+    now,
   )
 
   // Two groups, each with a title. A group with no quakes is left out.
   const groups = [
     {
-      title: `Biggest lately (M${QUAKE_LIST_OPTIONS.minNotableMagnitude}+)`,
+      title: `Biggest lately (M${QUAKE_LIST_OPTIONS.minNotableMagnitude}+, last 7 days)`,
       quakes: notable,
     },
     { title: 'Latest', quakes: recent },

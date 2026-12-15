@@ -21,6 +21,10 @@ export function NavBar() {
         Warnings
       </NavLink>
 
+      <NavLink to="/quakes" className={linkClass}>
+        Quakes
+      </NavLink>
+
       <NavLink to="/go-bag" className={linkClass}>
         Go bag
       </NavLink>
