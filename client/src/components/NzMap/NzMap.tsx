@@ -9,6 +9,7 @@ import type { Point } from '../../lib/projection'
 import type { Quake } from '../../types/quake'
 import type { Warning } from '../../types/warning'
 import { Island } from '../Island/Island'
+import { QuakeDot } from '../QuakeDot/QuakeDot'
 import { QuakeMarker } from '../QuakeMarker/QuakeMarker'
 import { QuakePopup } from '../QuakePopup/QuakePopup'
 import { TideMarker } from '../TideMarker/TideMarker'
@@ -19,7 +20,9 @@ import { WarningPopup } from '../WarningPopup/WarningPopup'
 import styles from './NzMap.module.css'
 
 interface NzMapProps {
+  quakes: Quake[] // the quakes to draw as dots
   selectedQuake: Quake | null // the quake to mark on the map, or null for none
+  onSelectQuake: (quakeId: string) => void
   warnings: Warning[] // the weather warnings to colour in
   pickedWarningId: string | null // the warning to make stand out, or null for none
   selectedWarnings: Warning[] // the warnings to show in the card (empty for none)
@@ -37,7 +40,9 @@ interface NzMapProps {
 }
 
 export function NzMap({
+  quakes,
   selectedQuake,
+  onSelectQuake,
   warnings,
   pickedWarningId,
   selectedWarnings,
@@ -135,6 +140,18 @@ export function NzMap({
 
         {/* Volcanoes out at sea, like Whakaari/White Island */}
         {drawVolcanoes(null)}
+
+        {/* Drawn biggest last, so it sits on top where they overlap */}
+        {[...quakes]
+          .sort((a, b) => a.magnitude - b.magnitude)
+          .map((quake) => (
+            <QuakeDot
+              key={quake.id}
+              quake={quake}
+              isSelected={quake.id === selectedQuake?.id}
+              onSelect={onSelectQuake}
+            />
+          ))}
 
         {movingMarkers}
 

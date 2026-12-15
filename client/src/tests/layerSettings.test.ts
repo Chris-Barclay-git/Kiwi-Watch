@@ -12,6 +12,7 @@ describe('parseLayerSettings', () => {
       expect(result).toEqual({
         weather: true,
         volcanoes: true,
+        quakes: false,
         tides: false,
         planes: false,
         ships: false,

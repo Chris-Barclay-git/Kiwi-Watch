@@ -7,6 +7,7 @@ import { NavBar } from './components/NavBar/NavBar'
 import { GetReadyPage } from './pages/GetReadyPage/GetReadyPage'
 import { GoBagPage } from './pages/GoBagPage/GoBagPage'
 import { MapPage } from './pages/MapPage/MapPage'
+import { QuakesPage } from './pages/QuakesPage/QuakesPage'
 import { QuizPage } from './pages/QuizPage/QuizPage'
 import { WarningsPage } from './pages/WarningsPage/WarningsPage'
 
@@ -26,6 +27,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<MapPage />} />
         <Route path="/warnings" element={<WarningsPage />} />
+        <Route path="/quakes" element={<QuakesPage />} />
         <Route path="/go-bag" element={<GoBagPage />} />
         <Route path="/get-ready" element={<GetReadyPage />} />
         <Route path="/quiz" element={<QuizPage />} />

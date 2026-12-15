@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EdgeMarker } from '../../components/EdgeMarker/EdgeMarker'
+import type { LayerId } from '../../data/layers'
 import { LayerBar } from '../../components/LayerBar/LayerBar'
 import { MapNote } from '../../components/MapNote/MapNote'
 import { NzMap } from '../../components/NzMap/NzMap'
 import { PlaneMarker } from '../../components/PlaneMarker/PlaneMarker'
 import { PlanePopup } from '../../components/PlanePopup/PlanePopup'
-import { QuakeList } from '../../components/QuakeList/QuakeList'
 import { SatelliteMarker } from '../../components/SatelliteMarker/SatelliteMarker'
 import { SatellitePopup } from '../../components/SatellitePopup/SatellitePopup'
 import { ShipMarker } from '../../components/ShipMarker/ShipMarker'
@@ -22,14 +22,17 @@ import { useSpace } from '../../hooks/useSpace'
 import { useTides } from '../../hooks/useTides'
 import { useVolcanoes } from '../../hooks/useVolcanoes'
 import { useWarnings } from '../../hooks/useWarnings'
-import { formatClockTime } from '../../lib/formatClockTime'
+import { biggestLately } from '../../lib/biggestLately'
 import { placePlanes } from '../../lib/placePlanes'
 import { placePorts } from '../../lib/placePorts'
 import { placeShips } from '../../lib/placeShips'
 import { placeVolcanoes } from '../../lib/placeVolcanoes'
 import { planesMessage } from '../../lib/planesMessage'
-import { isInsideMap } from '../../lib/projection'
-import type { Point } from '../../lib/projection'
+import { isInsideMap, projectToMap } from '../../lib/projection'
+import { QUAKE_PARAM } from '../../lib/quakeMapPath'
+import { quakesMessage } from '../../lib/quakesMessage'
+import { belongsToLayer } from '../../lib/selection'
+import type { Selection } from '../../lib/selection'
 import { shipsMessage } from '../../lib/shipsMessage'
 import {
   internetMessage,
@@ -41,19 +44,6 @@ import { WARNING_PARAM } from '../../lib/warningMapPath'
 import { warningsAtPoint } from '../../lib/warningsAtPoint'
 import styles from './MapPage.module.css'
 
-// What is selected on the map: a quake, a volcano, a port, a plane, a ship,
-// something in orbit, or a spot that was clicked. null means nothing.
-// It's one value, so only one card can be open at a time.
-type Selection =
-  | { kind: 'quake'; id: string }
-  | { kind: 'volcano'; id: string }
-  | { kind: 'port'; id: string }
-  | { kind: 'plane'; id: string }
-  | { kind: 'ship'; id: string }
-  | { kind: 'satellite'; id: string }
-  | { kind: 'spot'; point: Point }
-  | null
-
 // How often moving things are brought up to date. Their markers take this long to glide
 // to the next spot (the "1s" in their CSS), so the two must match.
 const MOVE_EVERY_MS = 1_000
@@ -61,7 +51,7 @@ const MOVE_EVERY_MS = 1_000
 // How often the clock is checked when nothing is moving.
 const IDLE_EVERY_MS = 30_000
 
-// The home page: the NZ map with its warnings, and the list of recent quakes.
+// The home page: the NZ map, with switches for each kind of information.
 export function MapPage() {
   // The quakes from our server. This is "loading", "error", or "ready" with a list.
   const quakesState = useQuakes()
@@ -120,14 +110,17 @@ export function MapPage() {
   // The satellites and the space station.
   const space = useSpace(layers, glideTarget)
 
-  // What is selected. It lives here so the map and the list can both use it.
+  // What is selected on the map.
   const [selection, setSelection] = useState<Selection>(null)
 
-  // "Show on map" on the warnings page brings you here with the warning's id in the address.
+  // "Show on map" on the Warnings tab, and picking a quake on the Quakes tab, bring you
+  // here with its id in the address.
   const [searchParams, setSearchParams] = useSearchParams()
+  const pickedQuakeId = searchParams.get(QUAKE_PARAM)
   const pickedWarning =
-    warnings.find((warning) => warning.id === searchParams.get(WARNING_PARAM)) ??
-    null
+    warnings.find(
+      (warning) => warning.id === searchParams.get(WARNING_PARAM),
+    ) ?? null
 
   // With Weather off, a warning picked on the warnings page still shows.
   function findWarningsOnMap() {
@@ -136,8 +129,19 @@ export function MapPage() {
   }
   const warningsOnMap = findWarningsOnMap()
 
-  // A picked warning comes first, so nothing else is selected at the same time.
-  const selected = pickedWarning ? null : selection
+  // Something picked on another tab comes first, so nothing else is selected with it.
+  function findSelected(): Selection {
+    if (pickedWarning) return null
+    if (pickedQuakeId) return { kind: 'quake', id: pickedQuakeId }
+    return selection
+  }
+  const selected = findSelected()
+
+  // The "Biggest lately" quakes, when Earthquakes is switched on.
+  const quakesToDraw = layers.quakes ? biggestLately(quakes, now) : []
+  const offMapCount = quakesToDraw.filter(
+    ({ latitude, longitude }) => projectToMap(latitude, longitude) === null,
+  ).length
 
   const selectedQuake =
     selected?.kind === 'quake'
@@ -174,11 +178,12 @@ export function MapPage() {
     return []
   }
 
-  // Takes the picked warning out of the address, leaving anything else there alone.
-  const clearPickedWarning = useCallback(() => {
+  // Takes anything picked on another tab out of the address, leaving the rest alone.
+  const clearPicked = useCallback(() => {
     setSearchParams(
       (params) => {
         params.delete(WARNING_PARAM)
+        params.delete(QUAKE_PARAM)
         return params
       },
       { replace: true },
@@ -187,15 +192,27 @@ export function MapPage() {
 
   function select(newSelection: Selection) {
     setSelection(newSelection)
-    clearPickedWarning()
+    clearPicked()
   }
 
   // Closing a card means "select nothing". useCallback keeps the same function
   // between renders, so the popups' Escape-key listeners aren't re-created every time.
   const clearSelection = useCallback(() => {
     setSelection(null)
-    clearPickedWarning()
-  }, [clearPickedWarning])
+    clearPicked()
+  }, [clearPicked])
+
+  // Switching a layer off also closes its card, so nothing is left pointing at
+  // a marker that has gone.
+  function switchLayer(layer: LayerId) {
+    const card = pickedWarning
+      ? { kind: 'warning' as const, id: pickedWarning.id }
+      : selected
+    if (layers[layer] && belongsToLayer(card, layer)) {
+      clearSelection()
+    }
+    toggleLayer(layer)
+  }
 
   // Everything that sails or flies, as map markers.
   function drawMovingMarkers() {
@@ -224,16 +241,18 @@ export function MapPage() {
           />
         ))}
 
-        {[...space.internetOverMap, ...space.overMap].map(({ satellite, location, position }) => (
-          <SatelliteMarker
-            key={satellite.id}
-            satellite={satellite}
-            location={location}
-            position={position}
-            isSelected={satellite.id === selectedSatellite?.satellite.id}
-            onSelect={onSelectSatellite}
-          />
-        ))}
+        {[...space.internetOverMap, ...space.overMap].map(
+          ({ satellite, location, position }) => (
+            <SatelliteMarker
+              key={satellite.id}
+              satellite={satellite}
+              location={location}
+              position={position}
+              isSelected={satellite.id === selectedSatellite?.satellite.id}
+              onSelect={onSelectSatellite}
+            />
+          ),
+        )}
 
         {space.nearby.map(({ satellite, position, direction }) => (
           <EdgeMarker
@@ -313,115 +332,91 @@ export function MapPage() {
   }
 
   return (
-    <div className={styles.layout}>
-      <div className={styles.map}>
-        <LayerBar layers={layers} onToggle={toggleLayer} />
+    <div className={styles.map}>
+      <LayerBar layers={layers} onToggle={switchLayer} />
 
-        <NzMap
-          selectedQuake={selectedQuake}
-          warnings={warningsOnMap}
-          pickedWarningId={pickedWarning?.id ?? null}
-          selectedWarnings={findSelectedWarnings()}
-          volcanoes={layers.volcanoes ? placedVolcanoes : []}
-          selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
-          onSelectVolcano={(id) => select({ kind: 'volcano', id })}
-          ports={placedPorts}
-          selectedPortId={selected?.kind === 'port' ? selected.id : null}
-          onSelectPort={(id) => select({ kind: 'port', id })}
-          movingMarkers={drawMovingMarkers()}
-          movingCard={drawMovingCard()}
-          now={now}
-          onSelectPoint={(point) => select({ kind: 'spot', point })}
-          onClosePopup={clearSelection}
+      <NzMap
+        quakes={quakesToDraw}
+        selectedQuake={selectedQuake}
+        onSelectQuake={(id) => select({ kind: 'quake', id })}
+        warnings={warningsOnMap}
+        pickedWarningId={pickedWarning?.id ?? null}
+        selectedWarnings={findSelectedWarnings()}
+        volcanoes={layers.volcanoes ? placedVolcanoes : []}
+        selectedVolcanoId={selected?.kind === 'volcano' ? selected.id : null}
+        onSelectVolcano={(id) => select({ kind: 'volcano', id })}
+        ports={placedPorts}
+        selectedPortId={selected?.kind === 'port' ? selected.id : null}
+        onSelectPort={(id) => select({ kind: 'port', id })}
+        movingMarkers={drawMovingMarkers()}
+        movingCard={drawMovingCard()}
+        now={now}
+        onSelectPoint={(point) => select({ kind: 'spot', point })}
+        onClosePopup={clearSelection}
+      />
+
+      {layers.weather ? (
+        <WarningStatus
+          state={warningsState}
+          hint="Tap a coloured area for details."
         />
+      ) : (
+        // A plain green map must never look like "no warnings".
+        <p className={styles.hiddenNote}>Weather warnings are hidden.</p>
+      )}
 
-        {layers.weather ? (
-          <WarningStatus
-            state={warningsState}
-            hint="Tap a coloured area for details."
-          />
-        ) : (
-          // A plain green map must never look like "no warnings".
-          <p className={styles.hiddenNote}>Weather warnings are hidden.</p>
-        )}
+      {warnings.length > 0 && (
+        <p className={styles.allWarnings}>
+          <Link to="/warnings">See all the warnings as a list</Link>
+        </p>
+      )}
 
-        {warnings.length > 0 && (
-          <p className={styles.allWarnings}>
-            <Link to="/warnings">See all the warnings as a list</Link>
-          </p>
-        )}
+      {layers.volcanoes && <VolcanoStatus state={volcanoesState} />}
 
-        {layers.volcanoes && <VolcanoStatus state={volcanoesState} />}
+      {layers.quakes && (
+        <MapNote>
+          {quakesMessage(quakesState, quakesToDraw.length, offMapCount)}{' '}
+          <Link to="/quakes">See all recent quakes</Link>
+        </MapNote>
+      )}
 
-        {layers.tides && (
-          <MapNote>{tidesMessage(tidesState, placedPorts.length)}</MapNote>
-        )}
+      {layers.tides && (
+        <MapNote>{tidesMessage(tidesState, placedPorts.length)}</MapNote>
+      )}
 
-        {layers.planes && (
-          <MapNote>{planesMessage(planesState, placedPlanes.length)}</MapNote>
-        )}
+      {layers.planes && (
+        <MapNote>{planesMessage(planesState, placedPlanes.length)}</MapNote>
+      )}
 
-        {layers.ships && (
-          <MapNote>{shipsMessage(shipsState, placedShips.length)}</MapNote>
-        )}
+      {layers.ships && (
+        <MapNote>{shipsMessage(shipsState, placedShips.length)}</MapNote>
+      )}
 
-        {layers.spaceStation && (
-          <MapNote>
-            {stationMessage(
-              space.state,
-              space.station?.isOverMap ?? false,
-              space.nextStationTime,
-            )}
-          </MapNote>
-        )}
+      {layers.spaceStation && (
+        <MapNote>
+          {stationMessage(
+            space.state,
+            space.station?.isOverMap ?? false,
+            space.nextStationTime,
+          )}
+        </MapNote>
+      )}
 
-        {layers.satellites && (
-          <MapNote>
-            {satellitesMessage(
-              space.state,
-              space.overMap.length,
-              space.nearby.length,
-            )}
-          </MapNote>
-        )}
+      {layers.satellites && (
+        <MapNote>
+          {satellitesMessage(
+            space.state,
+            space.overMap.length,
+            space.nearby.length,
+          )}
+        </MapNote>
+      )}
 
-        {layers.internetSatellites && (
-          <MapNote>
-            {internetMessage(space.internetState, space.internetOverMap.length)}
-          </MapNote>
-        )}
-      </div>
-
-      <section className={styles.panel} aria-labelledby="recent-quakes-heading">
-        <h2 id="recent-quakes-heading" className={styles.panelTitle}>
-          Recent quakes
-        </h2>
-
-        {quakesState.status === 'ready' && (
-          <p className={styles.updated}>
-            Updated {formatClockTime(quakesState.updatedAt)}
-          </p>
-        )}
-
-        {quakesState.status === 'loading' && (
-          <p className={styles.message}>Loading quakes…</p>
-        )}
-
-        {quakesState.status === 'error' && (
-          <p className={styles.message}>
-            Sorry, we couldn't load the quakes. Try refreshing the page.
-          </p>
-        )}
-
-        {quakesState.status === 'ready' && (
-          <QuakeList
-            quakes={quakes}
-            selectedQuakeId={selectedQuake?.id ?? null}
-            onSelectQuake={(id) => select({ kind: 'quake', id })}
-            now={now}
-          />
-        )}
-      </section>
+      {layers.internetSatellites && (
+        <MapNote>
+          {internetMessage(space.internetState, space.internetOverMap.length)}
+        </MapNote>
+      )}
     </div>
   )
 }
