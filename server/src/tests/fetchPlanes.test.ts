@@ -23,8 +23,7 @@ function buildState(changes: Record<number, unknown> = {}): unknown[] {
 }
 
 function makeFakeFetch(states: unknown[][] | null): typeof fetch {
-  return (async () =>
-    new Response(JSON.stringify({ states }))) as typeof fetch
+  return (async () => new Response(JSON.stringify({ states }))) as typeof fetch
 }
 
 describe('fetchPlanes', () => {
@@ -106,5 +105,35 @@ describe('fetchPlanes', () => {
 
     // Assert
     await expect(act()).rejects.toThrow('OpenSky responded with status 429')
+  })
+
+  it('sends the login token when there is one', async () => {
+    // Arrange
+    let sentHeaders: HeadersInit | undefined
+    const fakeFetch = (async (_url: string, init?: RequestInit) => {
+      sentHeaders = init?.headers
+      return new Response(JSON.stringify({ states: [] }))
+    }) as typeof fetch
+
+    // Act
+    await fetchPlanes(fakeFetch, async () => 'token-1')
+
+    // Assert
+    expect(sentHeaders).toEqual({ Authorization: 'Bearer token-1' })
+  })
+
+  it('sends no login without one', async () => {
+    // Arrange
+    let sentHeaders: HeadersInit | undefined
+    const fakeFetch = (async (_url: string, init?: RequestInit) => {
+      sentHeaders = init?.headers
+      return new Response(JSON.stringify({ states: [] }))
+    }) as typeof fetch
+
+    // Act
+    await fetchPlanes(fakeFetch)
+
+    // Assert
+    expect(sentHeaders).toEqual({})
   })
 })
