@@ -1,0 +1,38 @@
+# Twice a day, downloads CelesTrak's satellite lists and saves them in our Neon database.
+# The live server reads them from there, because CelesTrak doesn't answer cloud servers
+# like Render's. Run it by hand from the Actions tab with "Run workflow".
+name: Refresh satellites
+
+on:
+  schedule:
+    # 5:23 and 17:23 UTC. Off the hour, when GitHub and CelesTrak are less busy.
+    - cron: "23 5,17 * * *"
+  workflow_dispatch:
+
+# It only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install the server's packages
+        run: npm ci
+        working-directory: server
+
+      - name: Download and save the satellite lists
+        run: npm run refresh-satellites
+        working-directory: server
+        env:
+          # Set in the repo's Settings > Secrets and variables > Actions.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
