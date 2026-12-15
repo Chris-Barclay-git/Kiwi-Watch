@@ -19,8 +19,8 @@ export function Disclaimer() {
           GeoNet
         </a>
         . Plane positions come from{' '}
-        <a href="https://opensky-network.org" className={styles.link}>
-          The OpenSky Network
+        <a href="https://adsb.fi" className={styles.link}>
+          adsb.fi
         </a>
         , ships from{' '}
         <a href="https://openwaters.io/ais/" className={styles.link}>

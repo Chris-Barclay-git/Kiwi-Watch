@@ -6,7 +6,7 @@ export function planesMessage(state: PlanesState, count: number): string {
     return 'Loading planes…'
   }
   if (state.status === 'error') {
-    return "We couldn't load the planes. OpenSky only lets us ask so many times a day."
+    return "We couldn't load the planes."
   }
   if (state.refreshFailed) {
     return "We couldn't refresh the planes, so some may be missing."
