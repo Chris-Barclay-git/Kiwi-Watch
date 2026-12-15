@@ -1,7 +1,8 @@
-// What the cache must be able to do. createCache gives us exactly this.
+// What a cache must be able to do. createCache and createDatabaseCache both do it.
+// It may need to wait (e.g. for the database), so either can give back a promise.
 interface Cache<T> {
-  get(): T | null
-  set(value: T): void
+  get(): T | null | Promise<T | null>
+  set(value: T): void | Promise<void>
 }
 
 interface Options {
@@ -25,7 +26,7 @@ export function createCachedGetter<T>(
   async function fetchAndSave(): Promise<T> {
     try {
       const freshValue = await fetchFresh()
-      cache.set(freshValue)
+      await cache.set(freshValue)
       lastFailure = null
       return freshValue
     } catch (error) {
@@ -37,7 +38,7 @@ export function createCachedGetter<T>(
   }
 
   return async function getCached(): Promise<T> {
-    const cachedValue = cache.get()
+    const cachedValue = await cache.get()
     if (cachedValue !== null) return cachedValue
 
     if (lastFailure && getNow() - lastFailure.at < retryAfterMs) {

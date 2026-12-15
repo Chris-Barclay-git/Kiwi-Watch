@@ -16,8 +16,9 @@ import { setItemPacked } from './db/setItemPacked'
 import { setupDatabase } from './db/setupDatabase'
 import { submitAnswer } from './db/submitAnswer'
 import { buildSatellites } from './lib/buildSatellites'
+import { createReadyOnce } from './lib/createReadyOnce'
+import { createDatabaseCache } from './lib/createDatabaseCache'
 import { createCache } from './lib/createCache'
-import { createFileCache } from './lib/createFileCache'
 import { createCachedGetter } from './lib/createCachedGetter'
 import {
   catalogueUrl,
@@ -55,9 +56,6 @@ const TWO_HOURS = 120 * ONE_MINUTE
 const TWELVE_HOURS = 6 * TWO_HOURS
 const ONE_WEEK = 14 * TWELVE_HOURS
 
-// Where things we shouldn't download too often are kept.
-const CACHE_FOLDER = fileURLToPath(new URL('../.cache', import.meta.url))
-
 // Where logins come from, and which API the tokens are for. These are public values.
 // When the app is deployed, they can be set with environment variables instead.
 const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN ?? 'koanga-chris.au.auth0.com'
@@ -65,6 +63,15 @@ const AUTH0_AUDIENCE = process.env.AUTH0_AUDIENCE ?? 'https://kiwi-watch/api'
 
 // The built React app. It only exists after running "npm run build" in client/.
 const CLIENT_DIST = fileURLToPath(new URL('../../client/dist', import.meta.url))
+
+// The server starts without waiting for the database. If it's down, the quiz and the go bag
+// show an error, saved downloads are kept in memory instead, and everything else works.
+// It's made ready the first time it's needed, and tried again if that fails.
+const getReadyDatabase = createReadyOnce(async () => {
+  await setupDatabase(db, QUIZ_QUESTIONS)
+  console.log('Database ready')
+  return db
+})
 
 // Put the pieces together. Each one is: cache + outside service -> getter.
 // Quakes can change any minute. Weather warnings and volcanoes change much less often.
@@ -89,7 +96,7 @@ const getEmergencyAlerts = createCachedGetter(
 // Asking every 11 minutes uses 393 at most.
 const getPlanes = createCachedGetter(
   () => fetchPlanes(),
-  createCache<Plane[]>(ELEVEN_MINUTES),
+  createDatabaseCache<Plane[]>(getReadyDatabase, 'planes', ELEVEN_MINUTES),
   { retryAfterMs: ELEVEN_MINUTES },
 )
 
@@ -104,7 +111,7 @@ const getShips = createCachedGetter(
 function getCelestrakList(name: string, url: string, maxAgeMs: number) {
   return createCachedGetter(
     () => fetchCelestrakCsv(url),
-    createFileCache<string>(`${CACHE_FOLDER}/${name}.json`, maxAgeMs),
+    createDatabaseCache<string>(getReadyDatabase, name, maxAgeMs),
     { retryAfterMs: TWO_HOURS },
   )
 }
@@ -158,7 +165,7 @@ const tideSources = TIDE_PORTS.map((port) => ({
   port,
   getPortTides: createCachedGetter(
     () => fetchPortTides(port),
-    createFileCache<Tide[]>(`${CACHE_FOLDER}/tides-${port.id}.json`, ONE_WEEK),
+    createDatabaseCache<Tide[]>(getReadyDatabase, `tides-${port.id}`, ONE_WEEK),
     { retryAfterMs: TEN_MINUTES },
   ),
 }))
@@ -169,34 +176,28 @@ const requireLogin = auth({
   audience: AUTH0_AUDIENCE,
 })
 
-// Get the database ready first, then start listening for requests.
-async function start() {
-  await setupDatabase(db, QUIZ_QUESTIONS)
-  console.log('Database ready')
+// The quiz and the go bag work out which user is asking from their Auth0 id.
+// A user we haven't seen before is created the first time they use either.
+async function findUser(auth0Id: string) {
+  return findOrCreateUser(await getReadyDatabase(), auth0Id)
+}
 
-  // The quiz and the go bag work out which user is asking from their Auth0 id.
-  // A user we haven't seen before is created the first time they use either.
-  const quiz: QuizService = {
-    getNextQuestion: async (auth0Id) =>
-      getNextQuestion(db, await findOrCreateUser(db, auth0Id)),
-    submitAnswer: async (auth0Id, questionId, optionId) =>
-      submitAnswer(
-        db,
-        await findOrCreateUser(db, auth0Id),
-        questionId,
-        optionId,
-      ),
-    getProfile: async (auth0Id) =>
-      getProfile(db, await findOrCreateUser(db, auth0Id)),
-  }
+const quiz: QuizService = {
+  getNextQuestion: async (auth0Id) =>
+    getNextQuestion(db, await findUser(auth0Id)),
+  submitAnswer: async (auth0Id, questionId, optionId) =>
+    submitAnswer(db, await findUser(auth0Id), questionId, optionId),
+  getProfile: async (auth0Id) => getProfile(db, await findUser(auth0Id)),
+}
 
-  const goBag: GoBagService = {
-    getPackedItemIds: async (auth0Id) =>
-      getPackedItemIds(db, await findOrCreateUser(db, auth0Id)),
-    setItemPacked: async (auth0Id, itemId, packed) =>
-      setItemPacked(db, await findOrCreateUser(db, auth0Id), itemId, packed),
-  }
+const goBag: GoBagService = {
+  getPackedItemIds: async (auth0Id) =>
+    getPackedItemIds(db, await findUser(auth0Id)),
+  setItemPacked: async (auth0Id, itemId, packed) =>
+    setItemPacked(db, await findUser(auth0Id), itemId, packed),
+}
 
+function start() {
   const app = createApp(
     getQuakes,
     getWarnings,
@@ -235,7 +236,10 @@ async function start() {
   })
 }
 
-start().catch((error) => {
-  console.error('The server could not start:', error)
-  process.exit(1)
+start()
+
+// Start getting the database ready now, so the first quiz or go bag visit is quicker.
+// A failure here is only logged: the next visit tries again.
+getReadyDatabase().catch((error) => {
+  console.error('The database is not ready yet:', error)
 })

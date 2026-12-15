@@ -1,1 +1,5 @@
 node_modules
+# Secrets, e.g. the Neon database password. Never commit these.
+.env
+.env.*
+.neon

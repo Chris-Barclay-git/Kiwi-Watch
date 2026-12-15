@@ -1,6 +1,6 @@
 import type { Knex } from 'knex'
 
-// Creates the tables the app needs (the quiz and the go bag). Safe to run every time
+// Creates the tables the app needs (the quiz, the go bag and saved downloads). Safe to run every time
 // the server starts: a table that already exists is left alone, with its data.
 export async function createTables(db: Knex): Promise<void> {
   if (!(await db.schema.hasTable('users'))) {
@@ -49,6 +49,16 @@ export async function createTables(db: Knex): Promise<void> {
       table.string('item_id').notNullable()
       // A user can only pack each item once
       table.primary(['user_id', 'item_id'])
+    })
+  }
+
+  // Downloads we don't want to repeat too often, e.g. planes and satellite lists.
+  // The value is saved as JSON text, under a name like "planes".
+  if (!(await db.schema.hasTable('download_cache'))) {
+    await db.schema.createTable('download_cache', (table) => {
+      table.string('key').primary()
+      table.text('value').notNullable()
+      table.bigInteger('saved_at').notNullable() // milliseconds, like Date.now()
     })
   }
 }
