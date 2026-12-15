@@ -26,6 +26,7 @@ import {
   orbitsUrl,
 } from './lib/fetchCelestrakCsv'
 import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
+import { createOpenSkyLogin } from './lib/openSkyLogin'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchPortTides } from './lib/fetchPortTides'
 import { fetchQuakes } from './lib/fetchQuakes'
@@ -92,12 +93,23 @@ const getEmergencyAlerts = createCachedGetter(
   createCache<EmergencyAlert[]>(ONE_MINUTE),
 )
 
-// OpenSky lets us spend 400 credits a day, and our map costs 3 each time.
-// Asking every 11 minutes uses 393 at most.
+// The OpenSky API client from your OpenSky account page. The secret is a password, so it's
+// set in the host's settings (or server/.env.local on your own computer), never in the code.
+const OPENSKY_CLIENT_ID = process.env.OPENSKY_CLIENT_ID
+const OPENSKY_CLIENT_SECRET = process.env.OPENSKY_CLIENT_SECRET
+const openSkyLogin =
+  OPENSKY_CLIENT_ID && OPENSKY_CLIENT_SECRET
+    ? createOpenSkyLogin(OPENSKY_CLIENT_ID, OPENSKY_CLIENT_SECRET)
+    : undefined
+
+// Each look at our map costs 3 OpenSky credits. Logged in, we get 4,000 a day, so asking
+// every 2 minutes uses 2,160 at most. Without logging in we get 400, so every 11 minutes
+// uses 393.
+const PLANES_EVERY_MS = openSkyLogin ? TWO_MINUTES : ELEVEN_MINUTES
 const getPlanes = createCachedGetter(
-  () => fetchPlanes(),
-  createDatabaseCache<Plane[]>(getReadyDatabase, 'planes', ELEVEN_MINUTES),
-  { retryAfterMs: ELEVEN_MINUTES },
+  () => fetchPlanes(undefined, openSkyLogin),
+  createDatabaseCache<Plane[]>(getReadyDatabase, 'planes', PLANES_EVERY_MS),
+  { retryAfterMs: PLANES_EVERY_MS },
 )
 
 // Open Waters allows 120 requests a minute, and this makes 3.
@@ -230,6 +242,12 @@ function start() {
 
     console.log('Serving the built client from', CLIENT_DIST)
   }
+
+  console.log(
+    openSkyLogin
+      ? 'Planes: logged in to OpenSky'
+      : 'Planes: not logged in to OpenSky (set OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET)',
+  )
 
   app.listen(PORT, () => {
     console.log(`Kiwi Watch server running at http://localhost:${PORT}`)
