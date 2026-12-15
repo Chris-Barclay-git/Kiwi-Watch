@@ -1,4 +1,5 @@
 import type { Knex } from 'knex'
+import { saveDownload } from '../db/saveDownload'
 
 interface SavedValue<T> {
   value: T
@@ -47,11 +48,7 @@ export function createDatabaseCache<T>(
     saved = { value, savedAt: getNow() }
 
     try {
-      const db = await getDatabase()
-      await db('download_cache')
-        .insert({ key, value: JSON.stringify(value), saved_at: saved.savedAt })
-        .onConflict('key')
-        .merge()
+      await saveDownload(await getDatabase(), key, value, saved.savedAt)
     } catch (error) {
       console.error(`Could not save ${key} to the database:`, error)
     }

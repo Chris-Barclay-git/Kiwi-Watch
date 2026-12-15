@@ -5,7 +5,8 @@ import { auth } from 'express-oauth2-jwt-bearer'
 import { createApp } from './app'
 import type { GoBagService, QuizService } from './app'
 import { QUIZ_QUESTIONS } from './data/quizQuestions'
-import { ALL_SATELLITES_GROUP, PURPOSE_GROUPS } from './data/satelliteGroups'
+import { ORBITS_ALL, OWNERS_ALL, PURPOSE_LISTS } from './data/celestrakLists'
+import type { CelestrakList } from './data/celestrakLists'
 import { TIDE_PORTS } from './data/tidePorts'
 import { db } from './db/connection'
 import { findOrCreateUser } from './db/findOrCreateUser'
@@ -20,11 +21,7 @@ import { createReadyOnce } from './lib/createReadyOnce'
 import { createDatabaseCache } from './lib/createDatabaseCache'
 import { createCache } from './lib/createCache'
 import { createCachedGetter } from './lib/createCachedGetter'
-import {
-  catalogueUrl,
-  fetchCelestrakCsv,
-  orbitsUrl,
-} from './lib/fetchCelestrakCsv'
+import { fetchCelestrakCsv } from './lib/fetchCelestrakCsv'
 import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchPortTides } from './lib/fetchPortTides'
@@ -106,8 +103,11 @@ const getShips = createCachedGetter(
   { retryAfterMs: ONE_MINUTE },
 )
 
-// CelesTrak updates every two hours and asks us not to download more than we need.
-function getCelestrakList(name: string, url: string, maxAgeMs: number) {
+// CelesTrak doesn't answer cloud servers, so on the live site our GitHub Action downloads its
+// lists twice a day (.github/workflows/refresh-satellites.yml) and saves them in the database.
+// The server reads them from there. It only downloads them itself if the saved copy is too old,
+// which works when running on your own computer.
+function getCelestrakList({ name, url, maxAgeMs }: CelestrakList) {
   return createCachedGetter(
     () => fetchCelestrakCsv(url),
     createDatabaseCache<string>(getReadyDatabase, name, maxAgeMs),
@@ -115,20 +115,11 @@ function getCelestrakList(name: string, url: string, maxAgeMs: number) {
   )
 }
 
-// Orbits barely change in half a day. Owners and purposes hardly ever do.
-const getAllOrbits = getCelestrakList(
-  'orbits-all',
-  orbitsUrl(ALL_SATELLITES_GROUP),
-  TWELVE_HOURS,
-)
-const getAllOwners = getCelestrakList(
-  'catalogue-all',
-  catalogueUrl(ALL_SATELLITES_GROUP),
-  ONE_WEEK,
-)
-const purposeSources = PURPOSE_GROUPS.map(({ name, purpose }) => ({
+const getAllOrbits = getCelestrakList(ORBITS_ALL)
+const getAllOwners = getCelestrakList(OWNERS_ALL)
+const purposeSources = PURPOSE_LISTS.map(({ purpose, list }) => ({
   purpose,
-  getOrbits: getCelestrakList(`orbits-${name}`, orbitsUrl(name), ONE_WEEK),
+  getOrbits: getCelestrakList(list),
 }))
 
 // Every working satellite (about 17,000), ready for working out where it is.
