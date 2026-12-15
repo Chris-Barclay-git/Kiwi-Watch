@@ -5,7 +5,7 @@ import type { PolledData } from './usePolledData'
 
 export type PlanesState = PolledData<Plane[]>
 
-const REFRESH_EVERY_MS = 2 * 60_000 // two minutes. Our server asks OpenSky less often.
+const REFRESH_EVERY_MS = 60_000 // one minute, the same as the server's cache
 
 function loadPlanes() {
   return fetchPlanes()

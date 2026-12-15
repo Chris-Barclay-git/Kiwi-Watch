@@ -20,13 +20,13 @@ export function PlanePopup({ plane, position, onClose }: PlanePopupProps) {
   return (
     <MapCard position={position} label={name} glides onClose={onClose}>
       <p className={styles.name}>{name}</p>
-      <p className={styles.text}>
-        <Flag country={plane.country} height={12} /> {plane.country}
-      </p>
-      {plane.heading !== null && (
+      {plane.country && (
         <p className={styles.text}>
-          Heading {compassDirection(plane.heading)}
+          <Flag country={plane.country} height={12} /> {plane.country}
         </p>
+      )}
+      {plane.heading !== null && (
+        <p className={styles.text}>Heading {compassDirection(plane.heading)}</p>
       )}
       {plane.speed !== null && (
         <p className={styles.text}>

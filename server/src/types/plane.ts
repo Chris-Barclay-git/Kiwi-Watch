@@ -2,7 +2,7 @@
 export interface Plane {
   id: string // the plane's own radio address, e.g. "c81d0e"
   callsign: string | null // e.g. "ANZ625M"
-  country: string // where the plane is registered, e.g. "New Zealand"
+  country: string | null // where it's registered, e.g. "New Zealand", or null if unknown
   latitude: number
   longitude: number
   heading: number | null // degrees clockwise from north

@@ -26,8 +26,6 @@ import {
   orbitsUrl,
 } from './lib/fetchCelestrakCsv'
 import { fetchEmergencyAlerts } from './lib/fetchEmergencyAlerts'
-import { runReachTest } from './lib/reachTest'
-import { createOpenSkyLogin } from './lib/openSkyLogin'
 import { fetchPlanes } from './lib/fetchPlanes'
 import { fetchPortTides } from './lib/fetchPortTides'
 import { fetchQuakes } from './lib/fetchQuakes'
@@ -53,7 +51,6 @@ const ONE_MINUTE = 60_000
 const TWO_MINUTES = 2 * ONE_MINUTE
 const FIVE_MINUTES = 5 * ONE_MINUTE
 const TEN_MINUTES = 10 * ONE_MINUTE
-const ELEVEN_MINUTES = 11 * ONE_MINUTE
 const TWO_HOURS = 120 * ONE_MINUTE
 const TWELVE_HOURS = 6 * TWO_HOURS
 const ONE_WEEK = 14 * TWELVE_HOURS
@@ -94,23 +91,12 @@ const getEmergencyAlerts = createCachedGetter(
   createCache<EmergencyAlert[]>(ONE_MINUTE),
 )
 
-// The OpenSky API client from your OpenSky account page. The secret is a password, so it's
-// set in the host's settings (or server/.env.local on your own computer), never in the code.
-const OPENSKY_CLIENT_ID = process.env.OPENSKY_CLIENT_ID
-const OPENSKY_CLIENT_SECRET = process.env.OPENSKY_CLIENT_SECRET
-const openSkyLogin =
-  OPENSKY_CLIENT_ID && OPENSKY_CLIENT_SECRET
-    ? createOpenSkyLogin(OPENSKY_CLIENT_ID, OPENSKY_CLIENT_SECRET)
-    : undefined
-
-// Each look at our map costs 3 OpenSky credits. Logged in, we get 4,000 a day, so asking
-// every 2 minutes uses 2,160 at most. Without logging in we get 400, so every 11 minutes
-// uses 393.
-const PLANES_EVERY_MS = openSkyLogin ? TWO_MINUTES : ELEVEN_MINUTES
+// adsb.fi's positions are usually less than a second old, and it allows one request a
+// second. Each refresh makes 6 (one for each circle), so once a minute is plenty.
 const getPlanes = createCachedGetter(
-  () => fetchPlanes(undefined, openSkyLogin),
-  createDatabaseCache<Plane[]>(getReadyDatabase, 'planes', PLANES_EVERY_MS),
-  { retryAfterMs: PLANES_EVERY_MS },
+  () => fetchPlanes(),
+  createDatabaseCache<Plane[]>(getReadyDatabase, 'planes', ONE_MINUTE),
+  { retryAfterMs: ONE_MINUTE },
 )
 
 // Open Waters allows 120 requests a minute, and this makes 3.
@@ -226,16 +212,6 @@ function start() {
     requireLogin,
   )
 
-  // TEMPORARY: GET /api/reach-test shows which outside services answer this server.
-  // Kept for a minute, so opening it again doesn't keep asking everyone. Remove after testing.
-  const getReachTest = createCachedGetter(
-    runReachTest,
-    createCache<Awaited<ReturnType<typeof runReachTest>>>(ONE_MINUTE),
-  )
-  app.get('/api/reach-test', async (_request, response) => {
-    response.json(await getReachTest())
-  })
-
   // When the React app has been built, serve it from here too, so one server
   // does everything. While developing there's no build, so Vite serves it instead.
   if (existsSync(CLIENT_DIST)) {
@@ -253,12 +229,6 @@ function start() {
 
     console.log('Serving the built client from', CLIENT_DIST)
   }
-
-  console.log(
-    openSkyLogin
-      ? 'Planes: logged in to OpenSky'
-      : 'Planes: not logged in to OpenSky (set OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET)',
-  )
 
   app.listen(PORT, () => {
     console.log(`Kiwi Watch server running at http://localhost:${PORT}`)

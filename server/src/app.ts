@@ -157,7 +157,7 @@ export function createApp(
   // GET /api/planes -> a list of planes in the air around New Zealand as JSON
   app.get(
     '/api/planes',
-    jsonRoute(getPlanes, 'Could not get planes from OpenSky right now'),
+    jsonRoute(getPlanes, 'Could not get planes from adsb.fi right now'),
   )
 
   // GET /api/ships -> a list of working ships around New Zealand as JSON

@@ -29,14 +29,14 @@ export function PlaneMarker({
       style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
     >
       <MarkerButton
-        label={`Plane ${plane.callsign ?? ''} from ${plane.country}`}
+        label={`Plane ${plane.callsign ?? ''} from ${plane.country ?? 'an unknown country'}`}
         isSelected={isSelected}
         onSelect={() => onSelect(plane.id)}
       >
         <g transform={`rotate(${plane.heading ?? 0}) scale(0.8)`}>
           <path className={styles.body} d={PLANE_PATH} />
         </g>
-        <Flag country={plane.country} height={4} x={4} y={-8} />
+        <Flag country={plane.country ?? ''} height={4} x={4} y={-8} />
       </MarkerButton>
     </g>
   )
