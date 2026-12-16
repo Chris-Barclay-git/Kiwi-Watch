@@ -1,8 +1,15 @@
 /* The wrapper is the same size as the map, so the popup can sit on top of it
-   and be positioned as a percentage of the map. */
+   and be positioned as a percentage of the map.
+   The map is 500 wide by 710 tall, so its width also decides its height.
+   It's as wide as there's room for, but no wider than lets the whole map fit
+   in the browser window under the title, links and switches (about 21rem).
+   It never shrinks below 300px, so phones still get a usable map. */
 .wrapper {
+  --map-shape: 500 / 710;
+
   position: relative;
-  width: 100%;
+  width: min(100%, max(300px, calc((100svh - 21rem) * var(--map-shape))));
+  margin: 0 auto;
 }
 
 .map {
