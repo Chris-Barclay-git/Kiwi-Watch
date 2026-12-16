@@ -1,0 +1,13 @@
+# Never upload these to Vercel when deploying from this computer.
+# Secrets (database and other passwords)
+.env*
+**/.env*
+.neon
+# Your local database and downloads
+server/kiwi-watch.sqlite3
+server/.cache
+# Installed packages and builds: Vercel installs and builds them itself
+node_modules
+**/node_modules
+client/dist
+.vercel
