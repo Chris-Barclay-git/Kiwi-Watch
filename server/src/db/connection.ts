@@ -6,7 +6,7 @@ const DATABASE_FILE = fileURLToPath(
   new URL('../../kiwi-watch.sqlite3', import.meta.url),
 )
 
-// On Render, DATABASE_URL is the address of the Postgres database.
+// On Vercel, DATABASE_URL is the address of the Postgres (Neon) database.
 // On our own computer it isn't set, so we use the SQLite file instead.
 const DATABASE_URL = process.env.DATABASE_URL
 

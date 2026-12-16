@@ -3,10 +3,10 @@ import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { app, getReadyDatabase } from './liveApp'
 
-// Starts the server on Render and on your own computer. (Vercel doesn't use this file:
-// it runs the app from api/index.ts and serves the built site itself.)
+// Starts the server on your own computer, or on any host that runs Node. (Vercel doesn't
+// use this file: it runs the app from vercel.ts and serves the built site itself.)
 
-// Hosting services (like Render) tell us which port to use. Locally it's 3001.
+// Hosts that run Node tell us which port to use with PORT. Locally it's 3001.
 const PORT = Number(process.env.PORT ?? 3001)
 
 // The built React app. It only exists after running "npm run build" in client/.
