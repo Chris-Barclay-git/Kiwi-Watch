@@ -54,6 +54,18 @@ The Express server fetches each data source, turns it into a small, tidy
 shape, and caches it so the public APIs aren't hit on every page load. The
 React client asks the server's `/api/...` routes for each map layer.
 
+The database holds two things:
+
+- **Accounts:** each user's quiz answers, XP and go bag, keyed by their Auth0
+  login. Users are created automatically the first time they log in.
+- **Saved downloads** (`download_cache`): data with a daily limit or that's
+  big, so it survives the server restarting and is shared by every copy of
+  the server. That's planes, tide tables and the satellite lists.
+
+The tables and quiz questions are created automatically on first use. The
+server starts without waiting for the database. If the database is down, only
+the quiz and go bag stop working, and saved downloads fall back to memory.
+
 | Route                              | What it returns                         |
 | ---------------------------------- | --------------------------------------- |
 | `GET /api/warnings`                | Active MetService weather warnings      |
