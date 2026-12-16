@@ -1,6 +1,6 @@
 # Twice a day, downloads CelesTrak's satellite lists and saves them in our Neon database.
 # The live server reads them from there, because CelesTrak doesn't answer cloud servers
-# like Render's. Run it by hand from the Actions tab with "Run workflow".
+# like Vercel's. Run it by hand from the Actions tab with "Run workflow".
 name: Refresh satellites
 
 on:

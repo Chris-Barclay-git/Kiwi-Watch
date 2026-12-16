@@ -1,6 +1,6 @@
 // The whole Kiwi Watch server, with every data source and route connected up, but not yet
-// listening for requests. index.ts starts it on Render and on your own computer, and
-// api/index.ts (at the top of the repo) hands it to Vercel.
+// listening for requests. index.ts starts it on your own computer (npm run dev), and
+// vercel.ts hands it to Vercel.
 
 import { auth } from 'express-oauth2-jwt-bearer'
 import { createApp } from './app'

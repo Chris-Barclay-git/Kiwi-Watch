@@ -4,6 +4,8 @@ A preppers' control centre for New Zealand: one map that brings together live
 weather warnings, earthquakes, volcanoes, planes, ships, tides and satellites,
 plus tools to help you get ready for an emergency.
 
+**Live site:** https://kiwi-watch.vercel.app
+
 I built Kiwi Watch on my own after graduating from Dev Academy Aotearoa, to
 practise full stack TypeScript with real, messy public data.
 
@@ -18,13 +20,14 @@ practise full stack TypeScript with real, messy public data.
 - **Live map of New Zealand** with layers you can switch on and off:
   - **Weather warnings** from MetService, drawn as coloured areas, with a
     warnings page that lists every active warning
-  - **Earthquakes** and **volcano alert levels** from GeoNet
-  - **Planes** overhead, with flags and headings, from the OpenSky Network
+  - **Earthquakes** and **volcano alert levels** from GeoNet, with a quakes
+    page that lists recent quakes
+  - **Planes** overhead, with flags and headings, from adsb.fi
   - **Ships** around the coast from Open Waters, with their positions
     estimated forward to now
   - **Tides** at 12 ports, from LINZ tide predictions
-  - **Satellites**: the server narrows about 17,000 working satellites from
-    CelesTrak down to the ones over New Zealand, and the client moves them
+  - **Satellites**: a GitHub Action downloads about 17,000 working satellites
+    from CelesTrak twice a day, the server narrows them to the ones over New Zealand, and the client moves them
     every second with satellite.js. It also shows the space station's next
     pass. Satellites just off the map show at its edges.
 - **Emergency Mobile Alerts** from Civil Defence shown at the top of every page
@@ -37,12 +40,13 @@ practise full stack TypeScript with real, messy public data.
 
 - **Client:** React, TypeScript, Vite, React Router, CSS Modules, satellite.js
 - **Server:** Node.js, Express, TypeScript (run with tsx)
-- **Database:** Knex with SQLite for local development and PostgreSQL in
-  production
+- **Database:** Knex with SQLite for local development and PostgreSQL (Neon)
+  in production
 - **Auth:** Auth0 (express-oauth2-jwt-bearer on the server)
 - **Testing:** Vitest, with tests for the data parsing, caching and API
   helpers on both client and server
-- **Hosting:** Render
+- **Hosting:** Vercel, with the server running in Sydney next to the
+  database
 
 ## How it works
 
@@ -111,9 +115,21 @@ npm run check
 
 ## Deploying
 
-In production the server serves the built client from `client/dist`. Set
-`DATABASE_URL` to a PostgreSQL connection string and the server uses Postgres
-instead of SQLite. `PORT` defaults to 3001.
+The site is hosted on Vercel, which deploys every push to `main`.
+`vercel.json` tells it how to install and build, and
+`scripts/build-vercel.mjs` packs the built client and the whole server (as one
+file, with esbuild) into Vercel's Build Output layout. The server runs as a
+Vercel Function in Sydney (`syd1`), next to the Neon database.
+
+On Vercel, set `DATABASE_URL` (the Postgres connection string) and the three
+`VITE_AUTH0_*` values. Add the same `DATABASE_URL` as a GitHub Actions secret
+for the twice-daily satellite download (`.github/workflows/refresh-satellites.yml`):
+CelesTrak doesn't answer cloud servers like Vercel's, so the server reads the
+lists that Action saves in the database.
+
+You can also run the server anywhere Node runs with `npm start --prefix
+server`. It serves the built client from `client/dist`, uses Postgres when
+`DATABASE_URL` is set, and listens on `PORT` (3001 by default).
 
 ## Data sources
 
@@ -122,7 +138,7 @@ Thanks to [MetService](https://www.metservice.com),
 [Civil Defence](https://www.civildefence.govt.nz),
 [LINZ](https://www.linz.govt.nz),
 [CelesTrak](https://celestrak.org),
-[OpenSky Network](https://opensky-network.org) and
+[adsb.fi](https://adsb.fi) and
 [Open Waters](https://openwaters.io) for their public data.
 
 ## Author

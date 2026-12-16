@@ -7,7 +7,7 @@ import { refreshCelestrakLists } from '../lib/refreshCelestrakLists'
 
 // Downloads CelesTrak's satellite lists and saves them in the database, where the server
 // reads them. Our GitHub Action runs this twice a day, because CelesTrak doesn't answer
-// cloud servers like Render's:  npm run refresh-satellites
+// cloud servers like Vercel's:  npm run refresh-satellites
 // DATABASE_URL says which database. Without it, this saves to the local SQLite file.
 try {
   await createTables(db)
