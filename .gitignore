@@ -6,3 +6,4 @@ node_modules
 
 # What scripts/build-vercel.mjs builds for Vercel
 .vercel
+.env*
